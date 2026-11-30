@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' data: https://cdnjs.cloudflare.com https://fonts.gstatic.com; img-src 'self' data: blob: https://raw.githubusercontent.com https://*.supabase.co; connect-src 'self' https://usoyugzgwrxipvptexzy.supabase.co wss://usoyugzgwrxipvptexzy.supabase.co https://cdn.jsdelivr.net;">
     <title>EdTechLists — ระบบจัดเก็บข้อมูลการผลิตสื่อในหน่วยงาน</title>
     
     <!-- Tailwind CSS CDN -->
@@ -24,14 +25,14 @@
         }
     </script>
     
-    <!-- Supabase JS Client -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- Supabase JS Client (Pinned Version) -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
     
-    <!-- Chart.js CDN -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Chart.js CDN (Pinned Version) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js" crossorigin="anonymous"></script>
     
-    <!-- Font Awesome Icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Font Awesome Icons (Pinned Version + SRI) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer">
     
     <!-- Google Font (Prompt) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -52,14 +53,33 @@
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
 
     <!-- Global Thai Alert Modal (ป๊อปอัปแจ้งเตือนตรงกลางจอ) -->
-    <div id="globalAlertModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-[100] hidden">
+    <div id="globalAlertModal" role="dialog" aria-modal="true" aria-labelledby="globalAlertTitle" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-[100] hidden">
         <div class="bg-white rounded-2xl max-w-sm w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-2xl text-center space-y-4 relative border border-slate-100">
             <div id="globalAlertIcon" class="text-3xl sm:text-4xl"></div>
             <h3 id="globalAlertTitle" class="text-base sm:text-lg font-bold text-slate-900"></h3>
             <p id="globalAlertMessage" class="text-xs sm:text-sm text-slate-600 leading-relaxed"></p>
             <div class="flex justify-center pt-1">
-                <button onclick="closeGlobalAlert()" class="px-6 py-2 bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold rounded-xl text-xs sm:text-sm transition shadow">
+                <button type="button" onclick="closeGlobalAlert()" class="px-6 py-2 bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold rounded-xl text-xs sm:text-sm transition shadow">
                     ตกลง
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Global Confirm Modal (ป๊อปอัปยืนยันการลบข้อมูลแทน confirm() ของเบราว์เซอร์) -->
+    <div id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-[100] hidden">
+        <div class="bg-white rounded-2xl max-w-sm w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-2xl text-center space-y-4 relative border border-slate-100">
+            <div class="text-3xl sm:text-4xl">
+                <i class="fa-solid fa-triangle-exclamation text-rose-500"></i>
+            </div>
+            <h3 id="confirmModalTitle" class="text-base sm:text-lg font-bold text-slate-900">ยืนยันการลบข้อมูล</h3>
+            <p id="confirmModalMessage" class="text-xs sm:text-sm text-slate-600 leading-relaxed">คุณต้องการลบรายการคำขอนี้ใช่หรือไม่? การลบจะไม่สามารถกู้คืนได้</p>
+            <div class="flex justify-center gap-2 pt-1">
+                <button type="button" id="confirmCancelBtn" onclick="closeConfirmModal(false)" class="px-5 py-2 border border-slate-300 hover:bg-slate-100 text-slate-700 font-bold rounded-xl text-xs sm:text-sm transition">
+                    ยกเลิก
+                </button>
+                <button type="button" id="confirmAcceptBtn" onclick="closeConfirmModal(true)" class="px-5 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl text-xs sm:text-sm transition shadow">
+                    ยืนยันการลบ
                 </button>
             </div>
         </div>
@@ -149,23 +169,23 @@
             <div class="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row gap-2.5 items-center justify-between">
                 <div class="relative flex-grow w-full md:w-auto">
                     <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-slate-400 text-sm"></i>
-                    <input type="text" id="searchInput" oninput="filterRequests()" placeholder="ค้นสื่อดิจิตอล, ผู้ขอรับบริการ, หน่วยงาน..." 
+                    <input type="text" id="searchInput" oninput="debouncedFilterRequests()" placeholder="ค้นสื่อดิจิตอล, ผู้ขอรับบริการ, หน่วยงาน..." 
                            class="w-full pl-9 pr-4 py-2 rounded-xl text-slate-900 bg-slate-50 border border-slate-200 shadow-none focus:outline-none focus:ring-2 focus:ring-slate-400 text-xs">
                 </div>
                 
                 <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full md:w-auto shrink-0">
-                    <select id="serviceTypeFilter" onchange="filterRequests()" class="appearance-none w-full sm:w-auto px-3 py-2 rounded-xl text-slate-700 bg-slate-50 border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-slate-400">
+                    <select id="serviceTypeFilter" onchange="filterRequests(true)" class="appearance-none w-full sm:w-auto px-3 py-2 rounded-xl text-slate-700 bg-slate-50 border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-slate-400">
                         <option value="">🛠️ เลือกการให้บริการ</option>
                         <option value="สื่อดิจิตอล">สื่อดิจิตอล</option>
                         <option value="สื่อวิดิทัศน์">สื่อวิดิทัศน์</option>
                         <option value="สื่อสิ่งพิมพ์">สื่อสิ่งพิมพ์</option>
                     </select>
 
-                    <select id="departmentFilter" onchange="filterRequests()" class="appearance-none w-full sm:w-auto px-3 py-2 rounded-xl text-slate-700 bg-slate-50 border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-slate-400">
+                    <select id="departmentFilter" onchange="filterRequests(true)" class="appearance-none w-full sm:w-auto px-3 py-2 rounded-xl text-slate-700 bg-slate-50 border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-slate-400">
                         <option value="">🏢 เลือกหน่วยงาน</option>
                     </select>
 
-                    <select id="yearFilter" onchange="filterRequests()" class="appearance-none w-full sm:w-auto px-3 py-2 rounded-xl text-slate-700 bg-slate-50 border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-slate-400">
+                    <select id="yearFilter" onchange="filterRequests(true)" class="appearance-none w-full sm:w-auto px-3 py-2 rounded-xl text-slate-700 bg-slate-50 border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-slate-400">
                         <option value="">📅 เลือกปี</option>
                     </select>
 
@@ -324,9 +344,9 @@
     </footer>
 
     <!-- MODAL 4: EXPANDED CHART MODAL -->
-    <div id="chartModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 hidden">
+    <div id="chartModal" role="dialog" aria-modal="true" aria-labelledby="chartModalTitle" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 hidden">
         <div class="bg-white rounded-3xl max-w-4xl sm:max-w-5xl w-full max-h-[90vh] overflow-y-auto p-5 sm:p-7 shadow-2xl space-y-4 relative border border-slate-100">
-            <button onclick="closeChartModal()" class="absolute top-4 right-4 sm:top-5 sm:right-5 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-700 transition flex items-center justify-center">
+            <button type="button" onclick="closeChartModal()" aria-label="ปิดหน้าต่าง" class="absolute top-4 right-4 sm:top-5 sm:right-5 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-700 transition flex items-center justify-center">
                 <i class="fa-solid fa-xmark text-base"></i>
             </button>
 
@@ -360,7 +380,7 @@
                     <option value="">🏢 เลือกหน่วยงาน</option>
                 </select>
 
-                <button onclick="resetModalFilters()" class="hidden sm:flex px-3 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold rounded-xl transition ml-auto items-center shrink-0">
+                <button type="button" onclick="resetModalFilters()" class="hidden sm:flex px-3 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold rounded-xl transition ml-auto items-center shrink-0">
                     <i class="fa-solid fa-rotate-left mr-1"></i> รีเซ็ตตัวกรอง
                 </button>
             </div>
@@ -373,9 +393,9 @@
     </div>
 
     <!-- MODAL 1: AUTHENTICATION -->
-    <div id="authModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 hidden">
+    <div id="authModal" role="dialog" aria-modal="true" aria-labelledby="authTitle" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 hidden">
         <div class="bg-white rounded-2xl max-w-sm sm:max-w-md w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-2xl space-y-4 relative border border-slate-100">
-            <button onclick="closeAuthModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+            <button type="button" onclick="closeAuthModal()" aria-label="ปิดหน้าต่าง" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
             
             <div id="authHeader" class="text-center">
                 <h3 id="authTitle" class="text-xl font-bold text-slate-900">เข้าสู่ระบบ</h3>
@@ -453,18 +473,18 @@
 
             <div id="authFooter" class="text-center text-xs pt-3 border-t border-slate-100">
                 <div id="authLinksRow" class="flex justify-center items-center space-x-3 text-slate-400">
-                    <a href="#" onclick="switchAuthMode('signup')" class="text-slate-400 hover:text-amber-500 transition-colors font-semibold">สมัครสมาชิก</a>
+                    <a href="#" onclick="event.preventDefault(); switchAuthMode('signup')" class="text-slate-400 hover:text-amber-500 transition-colors font-semibold">สมัครสมาชิก</a>
                     <span class="text-slate-300 font-normal">|</span>
-                    <a href="#" onclick="switchAuthMode('reset')" class="text-slate-400 hover:text-amber-500 transition-colors font-semibold">ลืมรหัสผ่าน</a>
+                    <a href="#" onclick="event.preventDefault(); switchAuthMode('reset')" class="text-slate-400 hover:text-amber-500 transition-colors font-semibold">ลืมรหัสผ่าน</a>
                 </div>
             </div>
         </div>
     </div>
 
     <!-- MODAL 2: REQUEST DETAIL & FILE DOWNLOADS -->
-    <div id="detailModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 hidden">
+    <div id="detailModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 hidden">
         <div class="bg-white rounded-3xl max-w-xl sm:max-w-2xl w-full max-h-[90vh] overflow-y-auto p-5 sm:p-8 shadow-2xl space-y-4 sm:space-y-5 relative border border-slate-100">
-            <button onclick="closeDetailModal()" class="absolute top-4 right-4 sm:top-5 sm:right-5 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-700 transition flex items-center justify-center">
+            <button type="button" onclick="closeDetailModal()" aria-label="ปิดหน้าต่าง" class="absolute top-4 right-4 sm:top-5 sm:right-5 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-700 transition flex items-center justify-center">
                 <i class="fa-solid fa-xmark text-base"></i>
             </button>
 
@@ -525,9 +545,9 @@
     </div>
 
     <!-- MODAL 3: ADMIN FORM -->
-    <div id="adminModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 hidden">
+    <div id="adminModal" role="dialog" aria-modal="true" aria-labelledby="adminModalTitle" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 hidden">
         <div class="bg-white rounded-2xl max-w-2xl sm:max-w-3xl w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-2xl space-y-4 relative border border-slate-100">
-            <button onclick="closeAdminModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+            <button type="button" onclick="closeAdminModal()" aria-label="ปิดหน้าต่าง" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
 
             <h3 id="adminModalTitle" class="text-lg sm:text-xl font-bold text-slate-900">จัดการข้อมูลคำขอรับบริการ</h3>
 
@@ -566,7 +586,8 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">หน่วยงาน</label>
-                        <input type="text" id="formDepartmentId" required placeholder="ระบุชื่อหน่วยงาน..." class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-400">
+                        <input type="text" id="formDepartmentId" list="departmentDatalist" required placeholder="ระบุชื่อหน่วยงาน..." class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-400">
+                        <datalist id="departmentDatalist"></datalist>
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">สถานที่</label>
@@ -623,7 +644,7 @@
 
                 <div class="flex justify-end space-x-2 pt-4 border-t border-slate-200">
                     <button type="button" onclick="closeAdminModal()" class="px-4 py-2 border border-slate-300 rounded-lg text-sm text-slate-600">ยกเลิก</button>
-                    <button type="submit" class="px-4 py-2 bg-brand-accent hover:bg-orange-700 text-white rounded-lg text-sm font-medium shadow">บันทึกข้อมูล</button>
+                    <button type="submit" id="adminSaveBtn" class="px-4 py-2 bg-brand-accent hover:bg-orange-700 text-white rounded-lg text-sm font-medium shadow">บันทึกข้อมูล</button>
                 </div>
             </form>
         </div>
@@ -631,6 +652,7 @@
 
     <!-- APPLICATION JAVASCRIPT -->
     <script>
+        // --- SECURITY & SANITIZATION HELPERS ---
         function escapeHTML(str) {
             if (str === null || str === undefined) return '';
             return String(str)
@@ -641,23 +663,56 @@
                 .replace(/'/g, '&#39;');
         }
 
-        function sanitizeURL(url) {
+        function sanitizeURL(url, allowedType = 'any') {
             if (!url) return '#';
             const trimmed = String(url).trim();
-            if (/^(https?:\/\/)/i.test(trimmed)) {
-                return escapeHTML(trimmed);
+            if (!/^(https?:\/\/)/i.test(trimmed)) return '#';
+
+            try {
+                const parsed = new URL(trimmed);
+                if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return '#';
+
+                const host = parsed.hostname.toLowerCase();
+                if (allowedType === 'drive') {
+                    const isGoogleDrive = host === 'drive.google.com' || host === 'docs.google.com';
+                    if (!isGoogleDrive) return '#';
+                } else if (allowedType === 'youtube') {
+                    const isYoutube = host === 'youtube.com' || host === 'www.youtube.com' || host === 'm.youtube.com' || host === 'youtu.be';
+                    if (!isYoutube) return '#';
+                }
+                return escapeHTML(parsed.href);
+            } catch (_) {
+                return '#';
             }
-            return '#';
         }
 
+        function isValidServiceLink(url, allowedType) {
+            return sanitizeURL(url, allowedType) !== '#';
+        }
+
+        function normalizeWhitespace(str) {
+            return String(str || '').replace(/\s+/g, ' ').trim();
+        }
+
+        function debounce(fn, delay = 250) {
+            let timer = null;
+            return function (...args) {
+                clearTimeout(timer);
+                timer = setTimeout(() => fn.apply(this, args), delay);
+            };
+        }
+
+        // --- SUPABASE CONFIGURATION ---
         const SUPABASE_URL = "https://usoyugzgwrxipvptexzy.supabase.co";
         const SUPABASE_ANON_KEY = "sb_publishable_myZ5ASl47F8P4xigTF4Wrg_CpCz_BPh";
         
         const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-        window.supabaseClient = supabaseClient; // ประกาศ Global alias ป้องกัน ReferenceError
+        window.supabaseClient = supabaseClient;
 
+        // --- APPLICATION STATE ---
         let currentUser = null;
         let isAdmin = false;
+        let lastAuthUserId = null;
         let activeTab = 'home';
         let allRequests = [];
         let filteredRequests = [];
@@ -666,12 +721,70 @@
         const itemsPerPage = 15;
         let currentAuthMode = 'signin';
         let isPasswordRecoveryMode = false;
-        let selectedStatusFilter = ''; // สถานะที่ถูกเลือกจาก Card สถิติด้านบน
+        let selectedStatusFilter = '';
+        let isFetchingRequests = false;
+        let confirmResolveCallback = null;
+        let lastFocusedElementBeforeModal = null;
 
+        const TOP_DEPT_LIMIT = 8;
+
+        const debouncedFilterRequests = debounce(() => filterRequests(true), 250);
+
+        // --- MODAL ACCESSIBILITY (ESC TO CLOSE & FOCUS TRAP) ---
+        const MODAL_IDS = ['globalAlertModal', 'confirmModal', 'authModal', 'detailModal', 'adminModal', 'chartModal'];
+
+        function getTopOpenModal() {
+            for (const id of MODAL_IDS) {
+                const el = document.getElementById(id);
+                if (el && !el.classList.contains('hidden')) {
+                    return el;
+                }
+            }
+            return null;
+        }
+
+        document.addEventListener('keydown', (e) => {
+            const openModal = getTopOpenModal();
+            if (!openModal) return;
+
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                if (openModal.id === 'globalAlertModal') closeGlobalAlert();
+                else if (openModal.id === 'confirmModal') closeConfirmModal(false);
+                else if (openModal.id === 'authModal') closeAuthModal();
+                else if (openModal.id === 'detailModal') closeDetailModal();
+                else if (openModal.id === 'adminModal') closeAdminModal();
+                else if (openModal.id === 'chartModal') closeChartModal();
+                return;
+            }
+
+            if (e.key === 'Tab') {
+                const focusable = Array.from(
+                    openModal.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')
+                ).filter(el => el.offsetParent !== null);
+
+                if (focusable.length === 0) return;
+
+                const first = focusable[0];
+                const last = focusable[focusable.length - 1];
+
+                if (e.shiftKey) {
+                    if (document.activeElement === first || !openModal.contains(document.activeElement)) {
+                        e.preventDefault();
+                        last.focus();
+                    }
+                } else {
+                    if (document.activeElement === last || !openModal.contains(document.activeElement)) {
+                        e.preventDefault();
+                        first.focus();
+                    }
+                }
+            }
+        });
+
+        // --- INITIALIZATION ---
         document.addEventListener('DOMContentLoaded', async () => {
             initCharts();
-            await fetchDepartments();
-            await fetchRequests();
 
             const hash = window.location.hash;
             if (hash && (hash.includes('type=recovery') || hash.includes('access_token='))) {
@@ -680,32 +793,55 @@
             }
 
             await checkAuthSession();
+            await Promise.all([fetchDepartments(), fetchRequests()]);
 
-            supabaseClient.auth.onAuthStateChange(async (event, session) => {
+            // เลื่อนการเรียก Supabase ออกนอกคิวเหตุการณ์ของ onAuthStateChange และตอบสนองเฉพาะเมื่อผู้ใช้เปลี่ยนจริง
+            supabaseClient.auth.onAuthStateChange((event, session) => {
                 if (event === 'PASSWORD_RECOVERY') {
-                    isPasswordRecoveryMode = true;
-                    openAuthModal('update_password');
-                } else if (session) {
-                    currentUser = session.user;
-                    isAdmin = await checkUserIsAdmin(currentUser);
-                } else {
-                    currentUser = null;
-                    isAdmin = false;
+                    setTimeout(() => {
+                        isPasswordRecoveryMode = true;
+                        openAuthModal('update_password');
+                    }, 0);
+                    return;
                 }
-                updateUserUI();
+
+                const nextUser = session?.user || null;
+                const nextUserId = nextUser ? nextUser.id : null;
+
+                // ข้าม event ซ้ำ เช่น TOKEN_REFRESHED หรือ INITIAL_SESSION ที่ผู้ใช้ไม่เปลี่ยนแปลง
+                if (nextUserId === lastAuthUserId) {
+                    return;
+                }
+
+                lastAuthUserId = nextUserId;
+
+                setTimeout(async () => {
+                    try {
+                        if (nextUser) {
+                            currentUser = nextUser;
+                            isAdmin = await checkUserIsAdmin(currentUser);
+                        } else {
+                            currentUser = null;
+                            isAdmin = false;
+                            allRequests = [];
+                        }
+                        updateUserUI(true);
+                        await fetchRequests();
+                    } catch (err) {
+                        console.error('Auth state transition error:', err);
+                    }
+                }, 0);
             });
         });
 
-        // ฟังก์ชันตรวจสอบสิทธิ์ Admin จากตาราง profiles ใน Supabase
+        // ตรวจสอบสิทธิ์ Admin จาก app_metadata และตาราง profiles เท่านั้น (ไม่เชื่อ user_metadata)
         async function checkUserIsAdmin(user) {
             if (!user) return false;
             
-            // 1. เช็กสิทธิ์จาก Metadata
-            if (user.app_metadata?.role === 'admin' || user.user_metadata?.role === 'admin') {
+            if (user.app_metadata?.role === 'admin') {
                 return true;
             }
 
-            // 2. เช็กสิทธิ์จากตาราง profiles
             try {
                 const { data, error } = await supabaseClient
                     .from('profiles')
@@ -724,6 +860,7 @@
         }
 
         function showGlobalAlert(title, message, type = 'info') {
+            lastFocusedElementBeforeModal = document.activeElement;
             const modal = document.getElementById('globalAlertModal');
             const titleEl = document.getElementById('globalAlertTitle');
             const msgEl = document.getElementById('globalAlertMessage');
@@ -741,10 +878,46 @@
             }
 
             modal.classList.remove('hidden');
+            const okBtn = modal.querySelector('button');
+            if (okBtn) okBtn.focus();
         }
 
         function closeGlobalAlert() {
             document.getElementById('globalAlertModal').classList.add('hidden');
+            if (lastFocusedElementBeforeModal && typeof lastFocusedElementBeforeModal.focus === 'function') {
+                lastFocusedElementBeforeModal.focus();
+            }
+        }
+
+        function openConfirmDialog(message, title = 'ยืนยันการลบข้อมูล') {
+            lastFocusedElementBeforeModal = document.activeElement;
+            const modal = document.getElementById('confirmModal');
+            document.getElementById('confirmModalTitle').textContent = title;
+            document.getElementById('confirmModalMessage').textContent = message;
+            const acceptBtn = document.getElementById('confirmAcceptBtn');
+            const cancelBtn = document.getElementById('confirmCancelBtn');
+            acceptBtn.disabled = false;
+            cancelBtn.disabled = false;
+            acceptBtn.innerHTML = 'ยืนยันการลบ';
+
+            modal.classList.remove('hidden');
+            cancelBtn.focus();
+
+            return new Promise((resolve) => {
+                confirmResolveCallback = resolve;
+            });
+        }
+
+        function closeConfirmModal(confirmed) {
+            document.getElementById('confirmModal').classList.add('hidden');
+            if (confirmResolveCallback) {
+                const cb = confirmResolveCallback;
+                confirmResolveCallback = null;
+                cb(confirmed);
+            }
+            if (lastFocusedElementBeforeModal && typeof lastFocusedElementBeforeModal.focus === 'function') {
+                lastFocusedElementBeforeModal.focus();
+            }
         }
 
         function togglePasswordVisibility(inputId, iconId) {
@@ -762,18 +935,27 @@
         }
 
         async function checkAuthSession() {
-            const { data: { session } } = await supabaseClient.auth.getSession();
-            if (session) {
-                currentUser = session.user;
-                isAdmin = await checkUserIsAdmin(currentUser);
-            } else {
+            try {
+                const { data: { session } } = await supabaseClient.auth.getSession();
+                if (session && session.user) {
+                    currentUser = session.user;
+                    lastAuthUserId = session.user.id;
+                    isAdmin = await checkUserIsAdmin(currentUser);
+                } else {
+                    currentUser = null;
+                    lastAuthUserId = null;
+                    isAdmin = false;
+                }
+            } catch (err) {
+                console.error('Session check error:', err);
                 currentUser = null;
+                lastAuthUserId = null;
                 isAdmin = false;
             }
-            updateUserUI();
+            updateUserUI(false);
         }
 
-        function updateUserUI() {
+        function updateUserUI(shouldResetPage = false) {
             const navHomeBtn = document.getElementById('navHomeBtn');
             const loginBtn = document.getElementById('loginBtn');
             const roleTabBtn = document.getElementById('roleTabBtn');
@@ -811,7 +993,7 @@
             }
 
             updateCapsuleStyle();
-            filterRequests();
+            filterRequests(shouldResetPage);
         }
 
         function switchNavTab(tab) {
@@ -827,6 +1009,7 @@
             }
 
             updateCapsuleStyle();
+            filterRequests(false);
 
             if (activeTab === 'home' || activeTab === 'role') {
                 showSection('landing');
@@ -863,7 +1046,6 @@
                     }
                 }
             }
-            filterRequests();
         }
 
         function toggleStatsChartModal() {
@@ -877,15 +1059,28 @@
 
         async function fetchDepartments() {
             try {
-                const { data, error } = await supabaseClient.from('departments').select('*').order('department_name');
+                const { data, error } = await supabaseClient
+                    .from('departments')
+                    .select('id, department_name')
+                    .order('department_name');
+
                 if (!error && data) {
                     departments = data;
                     const filterSelect = document.getElementById('departmentFilter');
-                    filterSelect.innerHTML = '<option value="">🏢 เลือกหน่วยงาน</option>';
+                    const deptDatalist = document.getElementById('departmentDatalist');
+
+                    const optionsHtml = ['<option value="">🏢 เลือกหน่วยงาน</option>'];
+                    const datalistHtml = [];
 
                     data.forEach(d => {
-                        filterSelect.innerHTML += `<option value="${escapeHTML(d.id)}">${escapeHTML(d.department_name)}</option>`;
+                        optionsHtml.push(`<option value="${escapeHTML(d.id)}">${escapeHTML(d.department_name)}</option>`);
+                        datalistHtml.push(`<option value="${escapeHTML(d.department_name)}"></option>`);
                     });
+
+                    filterSelect.innerHTML = optionsHtml.join('');
+                    if (deptDatalist) {
+                        deptDatalist.innerHTML = datalistHtml.join('');
+                    }
 
                     populateChartDeptFilter();
                 }
@@ -894,9 +1089,13 @@
             }
         }
 
+        // ดึงข้อมูลแบบแบ่งช่วงด้วย range() เพื่อไม่ชนขีดจำกัด 1,000 แถว, ระบุเฉพาะคอลัมน์ที่ใช้ และปกป้องการมองเห็น @kmitl.ac.th
         async function fetchRequests() {
+            if (isFetchingRequests) return;
+            isFetchingRequests = true;
+
             const tableBody = document.getElementById('adminTableBody');
-            if (tableBody) {
+            if (tableBody && allRequests.length === 0) {
                 tableBody.innerHTML = `
                     <tr>
                         <td colspan="5" class="text-center py-12 text-slate-400">
@@ -907,43 +1106,110 @@
             }
 
             try {
-                const { data, error } = await supabaseClient
-                    .from('service_requests')
-                    .select(`
-                        *,
-                        departments(department_name),
-                        request_recipients(*),
-                        request_drive_links(*),
-                        request_youtube_links(*)
-                    `)
-                    .order('work_code', { ascending: false });
+                // เลือกคอลัมน์เฉพาะที่จำเป็น และดึง email เฉพาะเมื่อมีการเข้าสู่ระบบเพื่อป้องกันการเปิดเผย @kmitl.ac.th ต่อบุคคลทั่วไป
+                const recipientColumns = currentUser
+                    ? 'request_recipients(id, request_id, full_name, email)'
+                    : 'request_recipients(id, request_id, full_name)';
 
-                if (error) {
-                    console.error("Supabase Request Error:", error);
-                    if (tableBody) {
-                        tableBody.innerHTML = `<tr><td colspan="5" class="text-center py-8 text-rose-500 font-bold">ไม่สามารถดึงข้อมูลได้: ${escapeHTML(error.message)}<br><span class="text-xs font-normal text-slate-500">โปรดตรวจสอบการตั้งค่า RLS ใน Supabase</span></td></tr>`;
+                const selectQuery = `
+                    id,
+                    work_code,
+                    service_type,
+                    department_id,
+                    title,
+                    location,
+                    description,
+                    created_at,
+                    pending_at,
+                    in_progress_at,
+                    reviewing_at,
+                    completed_at,
+                    cancelled_at,
+                    departments(id, department_name),
+                    ${recipientColumns}
+                `;
+
+                const chunkSize = 1000;
+                let from = 0;
+                let fetchedAll = [];
+                let hasMore = true;
+
+                while (hasMore) {
+                    const to = from + chunkSize - 1;
+                    const { data, error } = await supabaseClient
+                        .from('service_requests')
+                        .select(selectQuery)
+                        .order('work_code', { ascending: false })
+                        .range(from, to);
+
+                    if (error) {
+                        throw error;
                     }
-                    return;
+
+                    if (data && data.length > 0) {
+                        fetchedAll = fetchedAll.concat(data);
+                        if (data.length < chunkSize) {
+                            hasMore = false;
+                        } else {
+                            from += chunkSize;
+                        }
+                    } else {
+                        hasMore = false;
+                    }
                 }
 
-                if (data) {
-                    allRequests = data.sort((a, b) => {
-                        const codeA = a.work_code || '';
-                        const codeB = b.work_code || '';
-                        return codeB.localeCompare(codeA, undefined, { numeric: true, sensitivity: 'base' });
-                    });
+                const loggedInEmailLower = currentUser && currentUser.email
+                    ? currentUser.email.trim().toLowerCase()
+                    : '';
 
-                    populateYearFilter();
-                    populateChartYearFilter();
-                    filterRequests();
-                    updateDashboardStats();
-                }
+                // ป้องกันการมองเห็น @kmitl.ac.th ในหน่วยความจำเบราว์เซอร์สำหรับผู้ใช้งานทั่วไป
+                const sanitizedRows = fetchedAll.map(req => {
+                    const recipients = Array.isArray(req.request_recipients) ? req.request_recipients : [];
+                    const isOwner = Boolean(
+                        loggedInEmailLower &&
+                        recipients.some(r => r.email && r.email.trim().toLowerCase() === loggedInEmailLower)
+                    );
+
+                    const cleanRecipients = isAdmin
+                        ? recipients
+                        : recipients.map(r => ({
+                            id: r.id,
+                            request_id: r.request_id,
+                            full_name: r.full_name || ''
+                        }));
+
+                    return {
+                        ...req,
+                        _isOwner: isOwner,
+                        request_recipients: cleanRecipients
+                    };
+                });
+
+                allRequests = sanitizedRows.sort((a, b) => {
+                    const codeA = a.work_code || '';
+                    const codeB = b.work_code || '';
+                    return codeB.localeCompare(codeA, undefined, { numeric: true, sensitivity: 'base' });
+                });
+
+                populateYearFilter();
+                populateChartYearFilter();
+                filterRequests(false);
+                updateDashboardStats();
             } catch (err) {
-                console.error("Fetch Request Exception:", err);
+                console.error("Fetch Request Error:", err);
                 if (tableBody) {
-                    tableBody.innerHTML = `<tr><td colspan="5" class="text-center py-8 text-rose-500 font-bold">เกิดข้อผิดพลาดในระบบ: ${escapeHTML(err.message)}</td></tr>`;
+                    tableBody.innerHTML = `<tr><td colspan="5" class="text-center py-8 text-rose-500 font-bold">ไม่สามารถดึงข้อมูลได้: ${escapeHTML(err.message)}<br><span class="text-xs font-normal text-slate-500">โปรดตรวจสอบการตั้งค่า RLS ใน Supabase</span></td></tr>`;
                 }
+            } finally {
+                isFetchingRequests = false;
             }
+        }
+
+        function getAuthorizedRequests() {
+            if (currentUser && !isAdmin) {
+                return allRequests.filter(req => req._isOwner === true);
+            }
+            return allRequests;
         }
 
         function populateYearFilter() {
@@ -958,42 +1224,32 @@
             });
 
             const sortedYears = Array.from(years).sort((a, b) => b - a);
-            
-            yearSelect.innerHTML = '<option value="">📅 เลือกปี</option>';
+            const optionsHtml = ['<option value="">📅 เลือกปี</option>'];
             sortedYears.forEach(y => {
                 const yearBE = y + 543;
-                yearSelect.innerHTML += `<option value="${escapeHTML(y)}">${escapeHTML(yearBE)}</option>`;
+                optionsHtml.push(`<option value="${escapeHTML(y)}">${escapeHTML(yearBE)}</option>`);
             });
+            yearSelect.innerHTML = optionsHtml.join('');
         }
 
-        // ฟังก์ชันสำหรับรับคลิกการ์ดสถิติเพื่อเปลี่ยนสถานะในการกรอง
         function filterByCardStatus(status) {
             if (selectedStatusFilter === status) {
-                selectedStatusFilter = ''; // สลับล้างสถานะหากกดซ้ำ
+                selectedStatusFilter = '';
             } else {
                 selectedStatusFilter = status;
             }
-            filterRequests();
+            filterRequests(true);
         }
 
-        function filterRequests() {
-            const search = document.getElementById('searchInput').value.toLowerCase();
+        function filterRequests(resetPage = true) {
+            const search = document.getElementById('searchInput').value.trim().toLowerCase();
             const serviceType = document.getElementById('serviceTypeFilter').value;
             const deptId = document.getElementById('departmentFilter').value;
             const selectedYear = document.getElementById('yearFilter').value;
 
-            filteredRequests = allRequests.filter(req => {
-                // 1. ตรวจสอบสิทธิ์การมองเห็นข้อมูล:
-                if (currentUser && !isAdmin) {
-                    const userEmail = currentUser.email ? currentUser.email.toLowerCase() : '';
-                    const hasUserRecipient = req.request_recipients && Array.isArray(req.request_recipients) &&
-                        req.request_recipients.some(r => r.email && r.email.toLowerCase() === userEmail);
-                    if (!hasUserRecipient) {
-                        return false;
-                    }
-                }
+            const authorizedRequests = getAuthorizedRequests();
 
-                // 2. กรองตามสถานะจากการ์ดสถิติด้านบน
+            filteredRequests = authorizedRequests.filter(req => {
                 if (selectedStatusFilter) {
                     const reqStatus = getStatusBadge(req).status;
                     if (reqStatus !== selectedStatusFilter) {
@@ -1001,16 +1257,22 @@
                     }
                 }
 
-                // 3. กรองตามเงื่อนไขค้นหา
                 const recipientNames = req.request_recipients && Array.isArray(req.request_recipients)
                     ? req.request_recipients.map(r => r.full_name || '').join(' ').toLowerCase()
                     : '';
 
-                const matchSearch = (req.title && req.title.toLowerCase().includes(search)) || 
-                                    (req.work_code && req.work_code.toLowerCase().includes(search)) ||
-                                    recipientNames.includes(search);
+                const deptName = req.departments?.department_name
+                    ? req.departments.department_name.toLowerCase()
+                    : '';
+
+                const matchSearch = !search ||
+                    (req.title && req.title.toLowerCase().includes(search)) || 
+                    (req.work_code && req.work_code.toLowerCase().includes(search)) ||
+                    recipientNames.includes(search) ||
+                    deptName.includes(search);
+
                 const matchService = !serviceType || (req.service_type || 'สื่อดิจิตอล') === serviceType;
-                const matchDept = !deptId || req.department_id == deptId;
+                const matchDept = !deptId || String(req.department_id) === String(deptId);
                 
                 let matchYear = true;
                 if (selectedYear && req.created_at) {
@@ -1021,24 +1283,20 @@
                 return matchSearch && matchService && matchDept && matchYear;
             });
 
-            currentPage = 1;
+            if (resetPage) {
+                currentPage = 1;
+            } else {
+                const maxPage = Math.max(1, Math.ceil(filteredRequests.length / itemsPerPage));
+                if (currentPage > maxPage) currentPage = maxPage;
+            }
+
             renderGrid();
             updateTopStats();
         }
 
-        // อัปเดตตัวเลขสถิติด้านบนให้สอดคล้องกับสิทธิ์การมองเห็นรายการของผู้ใช้งาน
         function updateTopStats() {
             let pending = 0, inProg = 0, reviewing = 0, comp = 0, canc = 0;
-            
-            // ใช้รายการที่ผ่านการกรองตามสิทธิ์การมองเห็น
-            const visibleRequests = allRequests.filter(req => {
-                if (currentUser && !isAdmin) {
-                    const userEmail = currentUser.email ? currentUser.email.toLowerCase() : '';
-                    return req.request_recipients && Array.isArray(req.request_recipients) &&
-                        req.request_recipients.some(r => r.email && r.email.toLowerCase() === userEmail);
-                }
-                return true;
-            });
+            const visibleRequests = getAuthorizedRequests();
 
             visibleRequests.forEach(r => {
                 const s = getStatusBadge(r).status;
@@ -1076,12 +1334,9 @@
                 if (thActionHeader) thActionHeader.classList.add('hidden');
             }
 
-            tableBody.innerHTML = '';
-
             const start = (currentPage - 1) * itemsPerPage;
             const end = start + itemsPerPage;
             const pageItems = filteredRequests.slice(start, end);
-
             const colCount = isRoleAdminView ? 5 : 4;
 
             if (pageItems.length === 0) {
@@ -1091,34 +1346,35 @@
                 return;
             }
 
-            pageItems.forEach(req => {
+            const rowsHtml = pageItems.map(req => {
                 const statusBadgeObj = getStatusBadge(req);
+                const safeReqId = escapeHTML(String(req.id));
                 let actionCell = '';
+
                 if (isRoleAdminView) {
                     actionCell = `
                         <td class="py-5 px-6 text-center whitespace-nowrap space-x-2" onclick="event.stopPropagation()">
-                            <button onclick="openEditModal(${req.id})" class="inline-flex items-center gap-1.5 bg-[#F59E0B] hover:bg-amber-600 text-slate-950 font-bold px-4 py-1.5 rounded-xl transition text-xs shadow-sm">
+                            <button type="button" onclick="openEditModal('${safeReqId}')" class="inline-flex items-center gap-1.5 bg-[#F59E0B] hover:bg-amber-600 text-slate-950 font-bold px-4 py-1.5 rounded-xl transition text-xs shadow-sm">
                                 <i class="fa-solid fa-pen-to-square"></i> แก้ไข
                             </button>
-                            <button onclick="handleDeleteRequest(${req.id})" class="inline-flex items-center gap-1.5 bg-[#FFE2E5] hover:bg-rose-100 text-[#D9214E] font-bold px-4 py-1.5 rounded-xl transition text-xs">
+                            <button type="button" onclick="handleDeleteRequest('${safeReqId}')" class="inline-flex items-center gap-1.5 bg-[#FFE2E5] hover:bg-rose-100 text-[#D9214E] font-bold px-4 py-1.5 rounded-xl transition text-xs">
                                 <i class="fa-solid fa-trash"></i> ลบ
                             </button>
                         </td>
                     `;
                 }
 
-                // ดึงข้อมูลรายชื่อผู้รับบริการจาก request_recipients
                 let recipientNamesStr = '-';
                 if (req.request_recipients && req.request_recipients.length > 0) {
-                    recipientNamesStr = req.request_recipients
+                    const names = req.request_recipients
                         .map(r => escapeHTML(r.full_name || 'ไม่ระบุชื่อ'))
-                        .filter(name => name.trim() !== '')
-                        .join(', ');
+                        .filter(name => name.trim() !== '');
+                    if (names.length > 0) recipientNamesStr = names.join(', ');
                 }
 
-                const clickHandler = isRoleAdminView ? '' : `onclick="openDetailModal(${req.id})"`;
+                const clickHandler = isRoleAdminView ? '' : `onclick="openDetailModal('${safeReqId}')"`;
 
-                const rowHtml = `
+                return `
                     <tr ${clickHandler} class="hover:bg-slate-50/80 transition-colors ${isRoleAdminView ? '' : 'cursor-pointer'}">
                         <td class="py-4 px-4 sm:px-6 font-bold text-[#C2410C] text-xs sm:text-sm font-sans whitespace-nowrap">
                             ${escapeHTML(req.work_code || '')}
@@ -1135,9 +1391,9 @@
                         ${actionCell}
                     </tr>
                 `;
-                tableBody.innerHTML += rowHtml;
             });
 
+            tableBody.innerHTML = rowsHtml.join('');
             document.getElementById('pageInfo').textContent = `แสดงรายการ ${start + 1} - ${Math.min(end, filteredRequests.length)}`;
             
             const totalPages = Math.ceil(filteredRequests.length / itemsPerPage);
@@ -1155,6 +1411,7 @@
             prevBtn.className = `w-8 h-8 rounded-lg flex items-center justify-center font-bold border border-slate-200 transition ${currentPage === 1 ? 'opacity-40 cursor-not-allowed text-slate-400' : 'hover:bg-amber-400 hover:border-amber-400 hover:text-slate-950 text-slate-600'}`;
             prevBtn.innerHTML = '<i class="fa-solid fa-chevron-left text-xs"></i>';
             prevBtn.disabled = currentPage === 1;
+            prevBtn.setAttribute('aria-label', 'หน้าก่อนหน้า');
             prevBtn.onclick = () => changePage(-1);
             container.appendChild(prevBtn);
 
@@ -1166,6 +1423,7 @@
                     numBtn.className = 'w-8 h-8 rounded-lg flex items-center justify-center font-bold border border-slate-200 hover:bg-slate-100 text-slate-600 transition text-xs';
                 }
                 numBtn.textContent = i;
+                numBtn.setAttribute('aria-label', `หน้าที่ ${i}`);
                 numBtn.onclick = () => goToPage(i);
                 container.appendChild(numBtn);
             }
@@ -1174,6 +1432,7 @@
             nextBtn.className = `w-8 h-8 rounded-lg flex items-center justify-center font-bold border border-slate-200 transition ${currentPage === totalPages ? 'opacity-40 cursor-not-allowed text-slate-400' : 'hover:bg-amber-400 hover:border-amber-400 hover:text-slate-950 text-slate-600'}`;
             nextBtn.innerHTML = '<i class="fa-solid fa-chevron-right text-xs"></i>';
             nextBtn.disabled = currentPage === totalPages;
+            nextBtn.setAttribute('aria-label', 'หน้าถัดไป');
             nextBtn.onclick = () => changePage(1);
             container.appendChild(nextBtn);
         }
@@ -1192,30 +1451,30 @@
             if (req.cancelled_at) {
                 return { 
                     status: 'cancelled', 
-                    badgeHtml: '<span class="inline-flex items-center gap-1.5 bg-rose-100 border border-rose-200 text-rose-700 text-xs px-2.5 py-1 rounded-xl font-bold"><i class="fa-solid fa-circle-xmark"></i></span>' 
+                    badgeHtml: '<span role="status" aria-label="สถานะ: ยกเลิกดำเนินการ" title="ยกเลิกดำเนินการ" class="inline-flex items-center gap-1.5 bg-rose-100 border border-rose-200 text-rose-700 text-xs px-2.5 py-1 rounded-xl font-bold"><i class="fa-solid fa-circle-xmark"></i><span class="sr-only">ยกเลิกดำเนินการ</span></span>' 
                 };
             }
             if (req.completed_at) {
                 return { 
                     status: 'completed', 
-                    badgeHtml: '<span class="inline-flex items-center gap-1.5 bg-emerald-100 border border-emerald-200 text-emerald-700 text-xs px-2.5 py-1 rounded-xl font-bold"><i class="fa-solid fa-circle-check"></i></span>' 
+                    badgeHtml: '<span role="status" aria-label="สถานะ: เสร็จสิ้นแล้ว" title="เสร็จสิ้นแล้ว" class="inline-flex items-center gap-1.5 bg-emerald-100 border border-emerald-200 text-emerald-700 text-xs px-2.5 py-1 rounded-xl font-bold"><i class="fa-solid fa-circle-check"></i><span class="sr-only">เสร็จสิ้นแล้ว</span></span>' 
                 };
             }
             if (req.reviewing_at) {
                 return { 
                     status: 'reviewing', 
-                    badgeHtml: '<span class="inline-flex items-center gap-1.5 bg-purple-100 border border-purple-200 text-purple-700 text-xs px-2.5 py-1 rounded-xl font-bold"><i class="fa-solid fa-magnifying-glass font-bold"></i></span>' 
+                    badgeHtml: '<span role="status" aria-label="สถานะ: ส่งตรวจ" title="ส่งตรวจ" class="inline-flex items-center gap-1.5 bg-purple-100 border border-purple-200 text-purple-700 text-xs px-2.5 py-1 rounded-xl font-bold"><i class="fa-solid fa-magnifying-glass font-bold"></i><span class="sr-only">ส่งตรวจ</span></span>' 
                 };
             }
             if (req.in_progress_at) {
                 return { 
                     status: 'in_progress', 
-                    badgeHtml: '<span class="inline-flex items-center gap-1.5 bg-blue-100 border border-blue-200 text-blue-700 text-xs px-2.5 py-1 rounded-xl font-bold"><i class="fa-solid fa-spinner fa-spin"></i></span>' 
+                    badgeHtml: '<span role="status" aria-label="สถานะ: กำลังดำเนินการ" title="กำลังดำเนินการ" class="inline-flex items-center gap-1.5 bg-blue-100 border border-blue-200 text-blue-700 text-xs px-2.5 py-1 rounded-xl font-bold"><i class="fa-solid fa-spinner fa-spin"></i><span class="sr-only">กำลังดำเนินการ</span></span>' 
                 };
             }
             return { 
                 status: 'pending', 
-                badgeHtml: '<span class="inline-flex items-center gap-1.5 bg-amber-100 border border-amber-200 text-amber-700 text-xs px-2.5 py-1 rounded-xl font-bold"><i class="fa-solid fa-hourglass-start"></i></span>' 
+                badgeHtml: '<span role="status" aria-label="สถานะ: รอดำเนินการ" title="รอดำเนินการ" class="inline-flex items-center gap-1.5 bg-amber-100 border border-amber-200 text-amber-700 text-xs px-2.5 py-1 rounded-xl font-bold"><i class="fa-solid fa-hourglass-start"></i><span class="sr-only">รอดำเนินการ</span></span>' 
             };
         }
 
@@ -1266,13 +1525,25 @@
         }
 
         function openAuthModal(mode = 'signin') {
+            lastFocusedElementBeforeModal = document.activeElement;
             switchAuthMode(mode);
-            document.getElementById('authModal').classList.remove('hidden');
+            const modal = document.getElementById('authModal');
+            modal.classList.remove('hidden');
+            const firstInput = modal.querySelector('input:not([type="hidden"])');
+            if (firstInput) firstInput.focus();
         }
 
         function closeAuthModal() {
-            document.getElementById('authModal').classList.add('hidden');
+            const modal = document.getElementById('authModal');
+            modal.classList.add('hidden');
             isPasswordRecoveryMode = false;
+            document.getElementById('authPassword').value = '';
+            document.getElementById('signupConfirmPassword').value = '';
+            document.getElementById('newPassword').value = '';
+            document.getElementById('confirmPassword').value = '';
+            if (lastFocusedElementBeforeModal && typeof lastFocusedElementBeforeModal.focus === 'function') {
+                lastFocusedElementBeforeModal.focus();
+            }
         }
 
         function switchAuthMode(mode) {
@@ -1313,6 +1584,31 @@
             }
         }
 
+        // ตรวจสอบสิทธิ์อีเมลจากทั้งตาราง request_recipients และ profiles (รองรับผู้ดูแลระบบที่ไม่อยู่ใน request_recipients)
+        async function isEmailAuthorizedInSystem(emailLower) {
+            const { data: matchedRecipients, error: recErr } = await supabaseClient
+                .from('request_recipients')
+                .select('id')
+                .ilike('email', emailLower)
+                .limit(1);
+
+            if (!recErr && matchedRecipients && matchedRecipients.length > 0) {
+                return true;
+            }
+
+            const { data: matchedProfiles, error: profErr } = await supabaseClient
+                .from('profiles')
+                .select('id')
+                .ilike('email', emailLower)
+                .limit(1);
+
+            if (!profErr && matchedProfiles && matchedProfiles.length > 0) {
+                return true;
+            }
+
+            return false;
+        }
+
         async function handleAuthSubmit(e) {
             e.preventDefault();
 
@@ -1323,7 +1619,7 @@
                 submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2"></i> กำลังดำเนินการ...';
             }
 
-            const email = document.getElementById('authEmail').value.trim();
+            const email = document.getElementById('authEmail').value.trim().toLowerCase();
             const password = document.getElementById('authPassword').value;
 
             try {
@@ -1332,13 +1628,13 @@
                     return;
                 }
 
-                if (!email.toLowerCase().endsWith('@kmitl.ac.th')) {
+                if (!email.endsWith('@kmitl.ac.th')) {
                     showGlobalAlert('ข้อผิดพลาด', 'ต้องใช้อีเมลสถาบัน @kmitl.ac.th เท่านั้น', 'error');
                     return;
                 }
 
                 if (currentAuthMode === 'signup') {
-                    const fullName = document.getElementById('authFullName').value.trim();
+                    const fullName = normalizeWhitespace(document.getElementById('authFullName').value);
                     const confirmPassword = document.getElementById('signupConfirmPassword').value;
 
                     if (!fullName) {
@@ -1356,18 +1652,19 @@
                         return;
                     }
 
+                    if (password.length < 6) {
+                        showGlobalAlert('ข้อผิดพลาด', 'รหัสผ่านต้องมีความยาวอย่างน้อย 6 ตัวอักษร', 'error');
+                        return;
+                    }
+
                     if (password !== confirmPassword) {
                         showGlobalAlert('ข้อผิดพลาด', 'รหัสผ่านและการยืนยันรหัสผ่านไม่ตรงกัน', 'error');
                         return;
                     }
 
-                    const { data: matchedRecipients, error: checkErr } = await supabaseClient
-                        .from('request_recipients')
-                        .select('id')
-                        .eq('email', email);
-
-                    if (checkErr || !matchedRecipients || matchedRecipients.length === 0) {
-                        showGlobalAlert('ไม่สามารถสมัครสมาชิกได้', 'อีเมลนี้ยังไม่อยู่ในฐานข้อมูลผู้ขอรับบริการของระบบ', 'error');
+                    const authorized = await isEmailAuthorizedInSystem(email);
+                    if (!authorized) {
+                        showGlobalAlert('ไม่สามารถสมัครสมาชิกได้', 'อีเมลนี้ยังไม่อยู่ในฐานข้อมูลผู้ขอรับบริการหรือผู้ดูแลระบบ', 'error');
                         return;
                     }
 
@@ -1382,16 +1679,30 @@
                     if (error) throw error;
 
                     if (data.user) {
-                        await supabaseClient.from('profiles').upsert({
+                        const { error: profileError } = await supabaseClient.from('profiles').upsert({
                             id: data.user.id,
                             email: email,
                             full_name: fullName,
                             role: 'user'
                         });
+
+                        if (profileError) {
+                            throw new Error('ไม่สามารถบันทึกข้อมูลโปรไฟล์ได้: ' + profileError.message);
+                        }
                     }
-                    
-                    showGlobalAlert('สำเร็จ', 'สมัครสมาชิกเรียบร้อยแล้ว ท่านสามารถเข้าสู่ระบบได้ทันที', 'success');
-                    switchAuthMode('signin');
+
+                    if (data.session) {
+                        currentUser = data.session.user;
+                        lastAuthUserId = data.session.user.id;
+                        isAdmin = await checkUserIsAdmin(currentUser);
+                        updateUserUI(true);
+                        closeAuthModal();
+                        await fetchRequests();
+                        showGlobalAlert('สำเร็จ', 'สมัครสมาชิกเรียบร้อยแล้ว ท่านสามารถเข้าสู่ระบบได้ทันที', 'success');
+                    } else {
+                        showGlobalAlert('สำเร็จ', 'สมัครสมาชิกเรียบร้อยแล้ว กรุณาตรวจสอบอีเมลสถาบันของท่านเพื่อยืนยันตัวตนก่อนเข้าสู่ระบบ', 'success');
+                        switchAuthMode('signin');
+                    }
 
                 } else if (currentAuthMode === 'signin') {
                     if (!password) {
@@ -1408,21 +1719,18 @@
                     }
 
                     currentUser = data.user;
+                    lastAuthUserId = data.user.id;
                     isAdmin = await checkUserIsAdmin(currentUser);
                     
-                    updateUserUI();
+                    updateUserUI(true);
                     closeAuthModal();
-                    fetchRequests();
+                    await fetchRequests();
                     showGlobalAlert('สำเร็จ', 'เข้าสู่ระบบเรียบร้อยแล้ว', 'success');
 
                 } else if (currentAuthMode === 'reset') {
-                    const { data: matchedRecipients, error: checkErr } = await supabaseClient
-                        .from('request_recipients')
-                        .select('id')
-                        .eq('email', email);
-
-                    if (checkErr || !matchedRecipients || matchedRecipients.length === 0) {
-                        showGlobalAlert('ไม่สามารถรีเซ็ตรหัสผ่านได้', 'อีเมลนี้ยังไม่อยู่ในฐานข้อมูลผู้ขอรับบริการของระบบ', 'error');
+                    const authorized = await isEmailAuthorizedInSystem(email);
+                    if (!authorized) {
+                        showGlobalAlert('ไม่สามารถรีเซ็ตรหัสผ่านได้', 'อีเมลนี้ยังไม่อยู่ในฐานข้อมูลผู้ขอรับบริการหรือผู้ดูแลระบบ', 'error');
                         return;
                     }
 
@@ -1444,23 +1752,24 @@
                         return;
                     }
 
+                    if (newPwd.length < 6) {
+                        showGlobalAlert('ข้อผิดพลาด', 'รหัสผ่านใหม่ต้องมีความยาวอย่างน้อย 6 ตัวอักษร', 'error');
+                        return;
+                    }
+
                     if (newPwd !== confirmPwd) {
                         showGlobalAlert('ข้อผิดพลาด', 'รหัสผ่านใหม่และการยืนยันรหัสผ่านไม่ตรงกัน', 'error');
                         return;
                     }
 
-                    const { data: matchedRecipients, error: checkErr } = await supabaseClient
-                        .from('request_recipients')
-                        .select('id')
-                        .eq('email', email);
-
-                    if (checkErr || !matchedRecipients || matchedRecipients.length === 0) {
-                        showGlobalAlert('ข้อผิดพลาด', 'อีเมลนี้ไม่ตรงกับข้อมูลในระบบฐานข้อมูลผู้ขอรับบริการ', 'error');
+                    const authorized = await isEmailAuthorizedInSystem(email);
+                    if (!authorized) {
+                        showGlobalAlert('ข้อผิดพลาด', 'อีเมลนี้ไม่ตรงกับข้อมูลในระบบฐานข้อมูลผู้ขอรับบริการหรือผู้ดูแลระบบ', 'error');
                         return;
                     }
 
                     const { data: { user: recoveryUser } } = await supabaseClient.auth.getUser();
-                    if (!recoveryUser || recoveryUser.email.toLowerCase() !== email.toLowerCase()) {
+                    if (!recoveryUser || recoveryUser.email.trim().toLowerCase() !== email) {
                         showGlobalAlert('ข้อผิดพลาด', 'อีเมลที่ระบุไม่ตรงกับอีเมลที่ได้รับการยืนยันรีเซ็ตรหัสผ่าน', 'error');
                         return;
                     }
@@ -1485,14 +1794,19 @@
         async function handleSignOut() {
             await supabaseClient.auth.signOut();
             currentUser = null;
+            lastAuthUserId = null;
             isAdmin = false;
-            updateUserUI();
-            fetchRequests();
+            allRequests = [];
+            updateUserUI(true);
+            await fetchRequests();
         }
 
-        function openDetailModal(id) {
-            const req = allRequests.find(r => r.id === id);
+        // เปิดหน้ารายละเอียดคำขอ และดึงลิงก์ Drive / YouTube เฉพาะเมื่อผู้ใช้งานมีสิทธิ์เข้าถึง
+        async function openDetailModal(id) {
+            const req = allRequests.find(r => String(r.id) === String(id));
             if (!req) return;
+
+            lastFocusedElementBeforeModal = document.activeElement;
 
             document.getElementById('modalWorkCode').textContent = req.work_code || '';
             document.getElementById('modalServiceType').textContent = req.service_type || 'สื่อดิจิตอล';
@@ -1514,53 +1828,88 @@
                 recipientsContainer.textContent = '-';
             }
 
-            const userEmail = currentUser && currentUser.email ? currentUser.email.toLowerCase() : '';
-            const isOwner = req.request_recipients && Array.isArray(req.request_recipients) &&
-                req.request_recipients.some(r => r.email && r.email.toLowerCase() === userEmail);
-            
-            const canAccessFiles = currentUser !== null && (isAdmin || isOwner);
+            const canAccessFiles = currentUser !== null && (isAdmin || req._isOwner === true);
             const filesSec = document.getElementById('authorizedFilesSection');
+            const driveContainer = document.getElementById('modalDriveLinks');
+            const ytContainer = document.getElementById('modalYoutubeLinks');
+
+            document.getElementById('detailModal').classList.remove('hidden');
 
             if (canAccessFiles) {
                 filesSec.classList.remove('hidden');
+                driveContainer.innerHTML = '<p class="text-xs text-slate-400"><i class="fa-solid fa-spinner fa-spin mr-1"></i> กำลังโหลดลิงก์ไฟล์งาน...</p>';
+                ytContainer.innerHTML = '';
 
-                const driveContainer = document.getElementById('modalDriveLinks');
-                if (req.request_drive_links && req.request_drive_links.length > 0) {
-                    driveContainer.innerHTML = req.request_drive_links.map(d => `
-                        <a href="${sanitizeURL(d.drive_url)}" target="_blank" rel="noopener noreferrer" class="flex items-center space-x-2.5 p-3 bg-blue-50 text-blue-700 rounded-xl hover:bg-blue-100 transition text-xs font-semibold border border-blue-200/60 shadow-sm">
-                            <i class="fa-brands fa-google-drive text-base"></i>
-                            <span class="truncate">ดาวน์โหลดงานจาก Google Drive</span>
-                            <i class="fa-solid fa-arrow-up-right-from-square ml-auto"></i>
-                        </a>
-                    `).join('');
-                } else {
-                    driveContainer.innerHTML = '<p class="text-xs text-slate-400">ไม่มีไฟล์ Google Drive แนบไว้</p>';
-                }
+                try {
+                    const [driveRes, ytRes] = await Promise.all([
+                        supabaseClient
+                            .from('request_drive_links')
+                            .select('id, request_id, drive_url')
+                            .eq('request_id', req.id),
+                        supabaseClient
+                            .from('request_youtube_links')
+                            .select('id, request_id, youtube_url')
+                            .eq('request_id', req.id)
+                    ]);
 
-                const ytContainer = document.getElementById('modalYoutubeLinks');
-                if (req.request_youtube_links && req.request_youtube_links.length > 0) {
-                    ytContainer.innerHTML = req.request_youtube_links.map(y => `
-                        <a href="${sanitizeURL(y.youtube_url)}" target="_blank" rel="noopener noreferrer" class="flex items-center space-x-2.5 p-3 bg-rose-50 text-rose-700 rounded-xl hover:bg-rose-100 transition text-xs font-semibold border border-rose-200/60 shadow-sm">
-                            <i class="fa-brands fa-youtube text-base"></i>
-                            <span class="truncate">รับชมผลงานบน YouTube</span>
-                            <i class="fa-solid fa-arrow-up-right-from-square ml-auto"></i>
-                        </a>
-                    `).join('');
-                } else {
+                    if (driveRes.error) throw driveRes.error;
+                    if (ytRes.error) throw ytRes.error;
+
+                    const driveLinks = driveRes.data || [];
+                    const ytLinks = ytRes.data || [];
+
+                    if (driveLinks.length > 0) {
+                        driveContainer.innerHTML = driveLinks.map(d => {
+                            const safeDrive = sanitizeURL(d.drive_url, 'drive');
+                            return `
+                                <a href="${safeDrive}" target="_blank" rel="noopener noreferrer" class="flex items-center space-x-2.5 p-3 bg-blue-50 text-blue-700 rounded-xl hover:bg-blue-100 transition text-xs font-semibold border border-blue-200/60 shadow-sm">
+                                    <i class="fa-brands fa-google-drive text-base"></i>
+                                    <span class="truncate">ดาวน์โหลดงานจาก Google Drive</span>
+                                    <i class="fa-solid fa-arrow-up-right-from-square ml-auto"></i>
+                                </a>
+                            `;
+                        }).join('');
+                    } else {
+                        driveContainer.innerHTML = '<p class="text-xs text-slate-400">ไม่มีไฟล์ Google Drive แนบไว้</p>';
+                    }
+
+                    if (ytLinks.length > 0) {
+                        ytContainer.innerHTML = ytLinks.map(y => {
+                            const safeYt = sanitizeURL(y.youtube_url, 'youtube');
+                            return `
+                                <a href="${safeYt}" target="_blank" rel="noopener noreferrer" class="flex items-center space-x-2.5 p-3 bg-rose-50 text-rose-700 rounded-xl hover:bg-rose-100 transition text-xs font-semibold border border-rose-200/60 shadow-sm">
+                                    <i class="fa-brands fa-youtube text-base"></i>
+                                    <span class="truncate">รับชมผลงานบน YouTube</span>
+                                    <i class="fa-solid fa-arrow-up-right-from-square ml-auto"></i>
+                                </a>
+                            `;
+                        }).join('');
+                    } else {
+                        ytContainer.innerHTML = '';
+                    }
+                } catch (err) {
+                    console.error('Error fetching authorized links:', err);
+                    driveContainer.innerHTML = `<p class="text-xs text-rose-500">ไม่สามารถโหลดลิงก์ไฟล์งานได้: ${escapeHTML(err.message)}</p>`;
                     ytContainer.innerHTML = '';
                 }
             } else {
                 filesSec.classList.add('hidden');
+                driveContainer.innerHTML = '';
+                ytContainer.innerHTML = '';
             }
-
-            document.getElementById('detailModal').classList.remove('hidden');
         }
 
         function closeDetailModal() {
             document.getElementById('detailModal').classList.add('hidden');
+            document.getElementById('modalDriveLinks').innerHTML = '';
+            document.getElementById('modalYoutubeLinks').innerHTML = '';
+            if (lastFocusedElementBeforeModal && typeof lastFocusedElementBeforeModal.focus === 'function') {
+                lastFocusedElementBeforeModal.focus();
+            }
         }
 
         function openCreateModal() {
+            lastFocusedElementBeforeModal = document.activeElement;
             const form = document.getElementById('adminForm');
             form.reset();
             document.getElementById('formRequestId').value = '';
@@ -1574,6 +1923,8 @@
             delete form.dataset.reviewingAt;
             delete form.dataset.completedAt;
             delete form.dataset.cancelledAt;
+            delete form.dataset.originalDate;
+            delete form.dataset.originalCreatedAt;
 
             const today = new Date();
             const yyyy = today.getFullYear();
@@ -1585,9 +1936,11 @@
             document.getElementById('adminModal').classList.remove('hidden');
         }
 
-        function openEditModal(id) {
-            const req = allRequests.find(r => r.id === id);
+        async function openEditModal(id) {
+            const req = allRequests.find(r => String(r.id) === String(id));
             if (!req) return;
+
+            lastFocusedElementBeforeModal = document.activeElement;
 
             const form = document.getElementById('adminForm');
             document.getElementById('formRequestId').value = req.id;
@@ -1609,9 +1962,14 @@
                 const year = d.getFullYear();
                 const month = String(d.getMonth() + 1).padStart(2, '0');
                 const day = String(d.getDate()).padStart(2, '0');
-                document.getElementById('formRequestDate').value = `${year}-${month}-${day}`;
+                const formattedYMD = `${year}-${month}-${day}`;
+                document.getElementById('formRequestDate').value = formattedYMD;
+                form.dataset.originalDate = formattedYMD;
+                form.dataset.originalCreatedAt = req.created_at;
             } else {
                 document.getElementById('formRequestDate').value = '';
+                delete form.dataset.originalDate;
+                delete form.dataset.originalCreatedAt;
             }
 
             document.getElementById('chkPending').checked = !!req.pending_at;
@@ -1629,22 +1987,50 @@
             }
 
             const driveContainer = document.getElementById('driveLinksList');
-            driveContainer.innerHTML = '';
-            if (req.request_drive_links && req.request_drive_links.length > 0) {
-                req.request_drive_links.forEach(d => addDriveRow(d.drive_url || ''));
-            }
-
             const ytContainer = document.getElementById('youtubeLinksList');
-            ytContainer.innerHTML = '';
-            if (req.request_youtube_links && req.request_youtube_links.length > 0) {
-                req.request_youtube_links.forEach(y => addYoutubeRow(y.youtube_url || ''));
-            }
+            driveContainer.innerHTML = '<p class="text-xs text-slate-400"><i class="fa-solid fa-spinner fa-spin mr-1"></i> กำลังโหลดลิงก์...</p>';
+            ytContainer.innerHTML = '<p class="text-xs text-slate-400"><i class="fa-solid fa-spinner fa-spin mr-1"></i> กำลังโหลดลิงก์...</p>';
 
             document.getElementById('adminModal').classList.remove('hidden');
+
+            try {
+                const [driveRes, ytRes] = await Promise.all([
+                    supabaseClient
+                        .from('request_drive_links')
+                        .select('id, request_id, drive_url')
+                        .eq('request_id', req.id),
+                    supabaseClient
+                        .from('request_youtube_links')
+                        .select('id, request_id, youtube_url')
+                        .eq('request_id', req.id)
+                ]);
+
+                if (driveRes.error) throw driveRes.error;
+                if (ytRes.error) throw ytRes.error;
+
+                driveContainer.innerHTML = '';
+                (driveRes.data || []).forEach(d => addDriveRow(d.drive_url || ''));
+
+                ytContainer.innerHTML = '';
+                (ytRes.data || []).forEach(y => addYoutubeRow(y.youtube_url || ''));
+            } catch (err) {
+                console.error('Error loading links for edit:', err);
+                driveContainer.innerHTML = '';
+                ytContainer.innerHTML = '';
+                showGlobalAlert('เกิดข้อผิดพลาด', 'ไม่สามารถดึงลิงก์ไฟล์งานเดิมได้: ' + err.message, 'error');
+            }
         }
 
         function closeAdminModal() {
             document.getElementById('adminModal').classList.add('hidden');
+            // ล้างข้อมูลอีเมล @kmitl.ac.th ออกจาก DOM ทันทีเมื่อปิดหน้าต่าง
+            document.getElementById('recipientsList').innerHTML = '';
+            document.getElementById('driveLinksList').innerHTML = '';
+            document.getElementById('youtubeLinksList').innerHTML = '';
+            document.getElementById('adminForm').reset();
+            if (lastFocusedElementBeforeModal && typeof lastFocusedElementBeforeModal.focus === 'function') {
+                lastFocusedElementBeforeModal.focus();
+            }
         }
 
         function addRecipientRow(name = '', email = '') {
@@ -1653,7 +2039,7 @@
             div.innerHTML = `
                 <input type="text" placeholder="ชื่อ-นามสกุล" value="${escapeHTML(name)}" class="rec-name w-1/2 px-3 py-1.5 border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-slate-400">
                 <input type="email" placeholder="user@kmitl.ac.th" value="${escapeHTML(email)}" class="rec-email w-1/2 px-3 py-1.5 border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-slate-400">
-                <button type="button" onclick="this.parentElement.remove()" class="text-rose-500 hover:text-rose-700 text-xs px-1"><i class="fa-solid fa-trash"></i></button>
+                <button type="button" onclick="this.parentElement.remove()" aria-label="ลบผู้รับบริการ" class="text-rose-500 hover:text-rose-700 text-xs px-1"><i class="fa-solid fa-trash"></i></button>
             `;
             document.getElementById('recipientsList').appendChild(div);
         }
@@ -1663,7 +2049,7 @@
             div.className = 'flex gap-2 items-center';
             div.innerHTML = `
                 <input type="url" placeholder="https://drive.google.com/..." value="${escapeHTML(url)}" class="drive-url w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-slate-400">
-                <button type="button" onclick="this.parentElement.remove()" class="text-rose-500 hover:text-rose-700 text-xs px-1"><i class="fa-solid fa-trash"></i></button>
+                <button type="button" onclick="this.parentElement.remove()" aria-label="ลบลิงก์ Google Drive" class="text-rose-500 hover:text-rose-700 text-xs px-1"><i class="fa-solid fa-trash"></i></button>
             `;
             document.getElementById('driveLinksList').appendChild(div);
         }
@@ -1673,141 +2059,288 @@
             div.className = 'flex gap-2 items-center';
             div.innerHTML = `
                 <input type="url" placeholder="https://youtube.com/..." value="${escapeHTML(url)}" class="yt-url w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-slate-400">
-                <button type="button" onclick="this.parentElement.remove()" class="text-rose-500 hover:text-rose-700 text-xs px-1"><i class="fa-solid fa-trash"></i></button>
+                <button type="button" onclick="this.parentElement.remove()" aria-label="ลบลิงก์ YouTube" class="text-rose-500 hover:text-rose-700 text-xs px-1"><i class="fa-solid fa-trash"></i></button>
             `;
             document.getElementById('youtubeLinksList').appendChild(div);
         }
 
         async function handleDeleteRequest(id) {
-            if (!confirm('คุณต้องการลบรายการคำขอนี้ใช่หรือไม่? การลบจะไม่สามารถกู้คืนได้')) return;
+            const confirmed = await openConfirmDialog('คุณต้องการลบรายการคำขอนี้ใช่หรือไม่? การลบจะไม่สามารถกู้คืนได้');
+            if (!confirmed) return;
 
             try {
-                await supabaseClient.from('request_recipients').delete().eq('request_id', id);
-                await supabaseClient.from('request_drive_links').delete().eq('request_id', id);
-                await supabaseClient.from('request_youtube_links').delete().eq('request_id', id);
+                const { error: recErr } = await supabaseClient
+                    .from('request_recipients')
+                    .delete()
+                    .eq('request_id', id);
+                if (recErr) throw recErr;
 
-                const { error } = await supabaseClient.from('service_requests').delete().eq('id', id);
-                if (error) throw error;
+                const { error: driveErr } = await supabaseClient
+                    .from('request_drive_links')
+                    .delete()
+                    .eq('request_id', id);
+                if (driveErr) throw driveErr;
+
+                const { error: ytErr } = await supabaseClient
+                    .from('request_youtube_links')
+                    .delete()
+                    .eq('request_id', id);
+                if (ytErr) throw ytErr;
+
+                const { error: reqErr } = await supabaseClient
+                    .from('service_requests')
+                    .delete()
+                    .eq('id', id);
+                if (reqErr) throw reqErr;
 
                 await fetchRequests();
                 showGlobalAlert('สำเร็จ', 'ลบรายการคำขอเรียบร้อยแล้ว', 'success');
             } catch (err) {
-                showGlobalAlert('เกิดข้อผิดพลาด', 'เกิดข้อผิดพลาดในการลบรายการ: ' + err.message, 'error');
+                console.error('Delete request failed:', err);
+                showGlobalAlert('เกิดข้อผิดพลาด', 'เกิดข้อผิดพลาดในการลบรายการ: ' + (err.message || 'ไม่สามารถลบข้อมูลได้'), 'error');
             }
         }
 
         async function handleAdminSave(e) {
             e.preventDefault();
             const form = document.getElementById('adminForm');
-            const reqId = document.getElementById('formRequestId').value;
-            const workCode = document.getElementById('formWorkCode').value.trim();
-            const serviceType = document.getElementById('formServiceType').value;
-            const title = document.getElementById('formTitle').value.trim();
-            const deptInputName = document.getElementById('formDepartmentId').value.trim();
-            const requestDate = document.getElementById('formRequestDate').value;
+            const saveBtn = document.getElementById('adminSaveBtn');
+            const originalSaveText = saveBtn ? saveBtn.innerHTML : 'บันทึกข้อมูล';
 
-            if (!serviceType) {
-                showGlobalAlert('แจ้งเตือน', 'กรุณาเลือกประเภทการให้บริการ', 'error');
-                return;
+            if (saveBtn) {
+                saveBtn.disabled = true;
+                saveBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i> กำลังบันทึก...';
             }
 
-            if (!workCode || !title || !deptInputName || !requestDate) {
-                showGlobalAlert('แจ้งเตือน', 'กรุณากรอกข้อมูลให้ครบถ้วน', 'error');
-                return;
-            }
+            try {
+                const reqId = document.getElementById('formRequestId').value;
+                const workCode = normalizeWhitespace(document.getElementById('formWorkCode').value);
+                const serviceType = document.getElementById('formServiceType').value;
+                const title = normalizeWhitespace(document.getElementById('formTitle').value);
+                const deptInputName = normalizeWhitespace(document.getElementById('formDepartmentId').value);
+                const requestDate = document.getElementById('formRequestDate').value;
 
-            const now = new Date().toISOString();
+                if (!serviceType) {
+                    showGlobalAlert('แจ้งเตือน', 'กรุณาเลือกประเภทการให้บริการ', 'error');
+                    return;
+                }
 
-            let resolvedDeptId = null;
-            if (deptInputName) {
-                const { data: existingDept } = await supabaseClient
-                    .from('departments')
-                    .select('id')
-                    .eq('department_name', deptInputName)
-                    .maybeSingle();
+                if (!workCode || !title || !deptInputName || !requestDate) {
+                    showGlobalAlert('แจ้งเตือน', 'กรุณากรอกข้อมูลให้ครบถ้วน', 'error');
+                    return;
+                }
 
-                if (existingDept) {
-                    resolvedDeptId = existingDept.id;
+                // ตรวจสอบความสอดคล้องของสถานะการดำเนินงาน
+                const isPending = document.getElementById('chkPending').checked;
+                const isInProgress = document.getElementById('chkInProgress').checked;
+                const isReviewing = document.getElementById('chkReviewing').checked;
+                const isCompleted = document.getElementById('chkCompleted').checked;
+                const isCancelled = document.getElementById('chkCancelled').checked;
+
+                if (!isPending && !isInProgress && !isReviewing && !isCompleted && !isCancelled) {
+                    showGlobalAlert('แจ้งเตือน', 'กรุณาเลือกสถานะการดำเนินงานอย่างน้อย 1 สถานะ', 'error');
+                    return;
+                }
+
+                if (isCompleted && isCancelled) {
+                    showGlobalAlert('สถานะไม่สอดคล้อง', 'ไม่สามารถเลือกสถานะ "เสร็จสิ้น" และ "ยกเลิก" พร้อมกันได้', 'error');
+                    return;
+                }
+
+                if (isCancelled && (isInProgress || isReviewing || isCompleted)) {
+                    showGlobalAlert('สถานะไม่สอดคล้อง', 'หากเลือกสถานะ "ยกเลิก" กรุณายกเลิกการเลือกสถานะกำลังดำเนินการ/ส่งตรวจ/เสร็จสิ้น', 'error');
+                    return;
+                }
+
+                // ตรวจสอบความถูกต้องของรายการผู้รับบริการและลิงก์ก่อนเริ่มบันทึก
+                const recRows = document.querySelectorAll('#recipientsList > div');
+                const recInserts = [];
+                for (const row of recRows) {
+                    const name = normalizeWhitespace(row.querySelector('.rec-name').value);
+                    const email = row.querySelector('.rec-email').value.trim().toLowerCase();
+                    if (email) {
+                        if (!email.endsWith('@kmitl.ac.th')) {
+                            showGlobalAlert('อีเมลไม่ถูกต้อง', 'อีเมลผู้รับบริการต้องลงท้ายด้วย @kmitl.ac.th เท่านั้น', 'error');
+                            return;
+                        }
+                        recInserts.push({ full_name: name, email });
+                    }
+                }
+
+                const driveRows = document.querySelectorAll('#driveLinksList > div');
+                const driveUrls = [];
+                for (const row of driveRows) {
+                    const driveUrl = row.querySelector('.drive-url').value.trim();
+                    if (driveUrl) {
+                        if (!isValidServiceLink(driveUrl, 'drive')) {
+                            showGlobalAlert('ลิงก์ไม่ถูกต้อง', 'ลิงก์ Google Drive ต้องขึ้นต้นด้วย https:// และเป็นโดเมน drive.google.com หรือ docs.google.com', 'error');
+                            return;
+                        }
+                        driveUrls.push(driveUrl);
+                    }
+                }
+
+                const ytRows = document.querySelectorAll('#youtubeLinksList > div');
+                const ytUrls = [];
+                for (const row of ytRows) {
+                    const ytUrl = row.querySelector('.yt-url').value.trim();
+                    if (ytUrl) {
+                        if (!isValidServiceLink(ytUrl, 'youtube')) {
+                            showGlobalAlert('ลิงก์ไม่ถูกต้อง', 'ลิงก์ YouTube ต้องขึ้นต้นด้วย https:// และเป็นโดเมน youtube.com หรือ youtu.be', 'error');
+                            return;
+                        }
+                        ytUrls.push(ytUrl);
+                    }
+                }
+
+                // ค้นหาหรือสร้างหน่วยงานใหม่ (ถ้าสร้างไม่สำเร็จให้แจ้งและหยุดทันที ไม่บันทึก department_id เป็น null)
+                let resolvedDeptId = null;
+                const matchedLocalDept = departments.find(
+                    d => normalizeWhitespace(d.department_name).toLowerCase() === deptInputName.toLowerCase()
+                );
+
+                if (matchedLocalDept) {
+                    resolvedDeptId = matchedLocalDept.id;
                 } else {
-                    const { data: newDept, error: deptErr } = await supabaseClient
+                    const { data: existingDept, error: deptLookupErr } = await supabaseClient
                         .from('departments')
-                        .insert([{ department_name: deptInputName }])
-                        .select()
-                        .single();
-                    if (!deptErr && newDept) {
+                        .select('id')
+                        .eq('department_name', deptInputName)
+                        .maybeSingle();
+
+                    if (deptLookupErr) {
+                        throw new Error('เกิดข้อผิดพลาดในการตรวจสอบข้อมูลหน่วยงาน: ' + deptLookupErr.message);
+                    }
+
+                    if (existingDept && existingDept.id) {
+                        resolvedDeptId = existingDept.id;
+                    } else {
+                        const { data: newDept, error: deptCreateErr } = await supabaseClient
+                            .from('departments')
+                            .insert([{ department_name: deptInputName }])
+                            .select('id')
+                            .single();
+
+                        if (deptCreateErr || !newDept?.id) {
+                            throw new Error('ไม่สามารถสร้างหน่วยงานใหม่ได้: ' + (deptCreateErr?.message || 'ไม่พบรหัสหน่วยงาน'));
+                        }
                         resolvedDeptId = newDept.id;
                     }
                 }
-            }
 
-            const formattedDate = new Date(`${requestDate}T12:00:00+07:00`).toISOString();
-
-            const payload = {
-                work_code: workCode,
-                service_type: serviceType,
-                department_id: resolvedDeptId,
-                title: title,
-                location: document.getElementById('formLocation').value,
-                description: document.getElementById('formDescription').value,
-                created_at: formattedDate,
-                pending_at: document.getElementById('chkPending').checked ? (form.dataset.pendingAt || now) : null,
-                in_progress_at: document.getElementById('chkInProgress').checked ? (form.dataset.inProgressAt || now) : null,
-                reviewing_at: document.getElementById('chkReviewing').checked ? (form.dataset.reviewingAt || now) : null,
-                completed_at: document.getElementById('chkCompleted').checked ? (form.dataset.completedAt || now) : null,
-                cancelled_at: document.getElementById('chkCancelled').checked ? (form.dataset.cancelledAt || now) : null,
-            };
-
-            let targetId = reqId;
-
-            if (reqId) {
-                const { error } = await supabaseClient.from('service_requests').update(payload).eq('id', reqId);
-                if (error) {
-                    showGlobalAlert('เกิดข้อผิดพลาด', 'เกิดข้อผิดพลาดในการอัปเดต: ' + error.message, 'error');
-                    return;
+                if (!resolvedDeptId) {
+                    throw new Error('ไม่พบรหัสหน่วยงานที่ถูกต้อง ไม่สามารถบันทึกข้อมูลได้');
                 }
-            } else {
-                const { data, error } = await supabaseClient.from('service_requests').insert([payload]).select().single();
-                if (error) {
-                    showGlobalAlert('เกิดข้อผิดพลาด', 'เกิดข้อผิดพลาดในการบันทึก: ' + error.message, 'error');
-                    return;
+
+                // คงค่า created_at เดิมหากแก้ไขรายการแล้ววันที่ไม่มีการเปลี่ยนแปลง
+                let createdAtValue;
+                if (reqId && requestDate === form.dataset.originalDate && form.dataset.originalCreatedAt) {
+                    createdAtValue = form.dataset.originalCreatedAt;
+                } else {
+                    createdAtValue = new Date(`${requestDate}T12:00:00+07:00`).toISOString();
                 }
-                if (data) targetId = data.id;
+
+                const now = new Date().toISOString();
+                const payload = {
+                    work_code: workCode,
+                    service_type: serviceType,
+                    department_id: resolvedDeptId,
+                    title: title,
+                    location: normalizeWhitespace(document.getElementById('formLocation').value),
+                    description: document.getElementById('formDescription').value.trim(),
+                    created_at: createdAtValue,
+                    pending_at: isPending ? (form.dataset.pendingAt || now) : null,
+                    in_progress_at: isInProgress ? (form.dataset.inProgressAt || now) : null,
+                    reviewing_at: isReviewing ? (form.dataset.reviewingAt || now) : null,
+                    completed_at: isCompleted ? (form.dataset.completedAt || now) : null,
+                    cancelled_at: isCancelled ? (form.dataset.cancelledAt || now) : null,
+                };
+
+                let targetId = reqId;
+
+                if (reqId) {
+                    const { error: updateErr } = await supabaseClient
+                        .from('service_requests')
+                        .update(payload)
+                        .eq('id', reqId);
+
+                    if (updateErr) {
+                        if (updateErr.code === '23505' || String(updateErr.message).toLowerCase().includes('duplicate') || String(updateErr.message).includes('work_code')) {
+                            throw new Error(`รหัสใบแจ้งขอรับบริการ "${workCode}" มีอยู่ในระบบแล้ว กรุณาใช้รหัสอื่น`);
+                        }
+                        throw new Error('เกิดข้อผิดพลาดในการอัปเดตข้อมูล: ' + updateErr.message);
+                    }
+                } else {
+                    const { data: insertedData, error: insertErr } = await supabaseClient
+                        .from('service_requests')
+                        .insert([payload])
+                        .select('id')
+                        .single();
+
+                    if (insertErr) {
+                        if (insertErr.code === '23505' || String(insertErr.message).toLowerCase().includes('duplicate') || String(insertErr.message).includes('work_code')) {
+                            throw new Error(`รหัสใบแจ้งขอรับบริการ "${workCode}" มีอยู่ในระบบแล้ว กรุณาใช้รหัสอื่น`);
+                        }
+                        throw new Error('เกิดข้อผิดพลาดในการบันทึกข้อมูล: ' + insertErr.message);
+                    }
+                    if (!insertedData?.id) {
+                        throw new Error('ไม่สามารถรับรหัสอ้างอิงของรายการที่สร้างใหม่ได้');
+                    }
+                    targetId = insertedData.id;
+                }
+
+                // บันทึกตารางลูกพร้อมตรวจ error ทุกขั้นตอน
+                const { error: delRecErr } = await supabaseClient
+                    .from('request_recipients')
+                    .delete()
+                    .eq('request_id', targetId);
+                if (delRecErr) throw new Error('อัปเดตผู้รับบริการไม่สำเร็จ: ' + delRecErr.message);
+
+                if (recInserts.length > 0) {
+                    const { error: insRecErr } = await supabaseClient
+                        .from('request_recipients')
+                        .insert(recInserts.map(r => ({ request_id: targetId, full_name: r.full_name, email: r.email })));
+                    if (insRecErr) throw new Error('บันทึกผู้รับบริการไม่สำเร็จ: ' + insRecErr.message);
+                }
+
+                const { error: delDriveErr } = await supabaseClient
+                    .from('request_drive_links')
+                    .delete()
+                    .eq('request_id', targetId);
+                if (delDriveErr) throw new Error('อัปเดตลิงก์ Google Drive ไม่สำเร็จ: ' + delDriveErr.message);
+
+                if (driveUrls.length > 0) {
+                    const { error: insDriveErr } = await supabaseClient
+                        .from('request_drive_links')
+                        .insert(driveUrls.map(drive_url => ({ request_id: targetId, drive_url })));
+                    if (insDriveErr) throw new Error('บันทึกลิงก์ Google Drive ไม่สำเร็จ: ' + insDriveErr.message);
+                }
+
+                const { error: delYtErr } = await supabaseClient
+                    .from('request_youtube_links')
+                    .delete()
+                    .eq('request_id', targetId);
+                if (delYtErr) throw new Error('อัปเดตลิงก์ YouTube ไม่สำเร็จ: ' + delYtErr.message);
+
+                if (ytUrls.length > 0) {
+                    const { error: insYtErr } = await supabaseClient
+                        .from('request_youtube_links')
+                        .insert(ytUrls.map(youtube_url => ({ request_id: targetId, youtube_url })));
+                    if (insYtErr) throw new Error('บันทึกลิงก์ YouTube ไม่สำเร็จ: ' + insYtErr.message);
+                }
+
+                closeAdminModal();
+                await Promise.all([fetchDepartments(), fetchRequests()]);
+                showGlobalAlert('สำเร็จ', 'บันทึกข้อมูลเรียบร้อยแล้ว', 'success');
+            } catch (err) {
+                console.error('Admin save error:', err);
+                showGlobalAlert('เกิดข้อผิดพลาด', err.message || 'ไม่สามารถบันทึกข้อมูลได้', 'error');
+            } finally {
+                if (saveBtn) {
+                    saveBtn.disabled = false;
+                    saveBtn.innerHTML = originalSaveText;
+                }
             }
-
-            if (targetId) {
-                await supabaseClient.from('request_recipients').delete().eq('request_id', targetId);
-                const recRows = document.querySelectorAll('#recipientsList > div');
-                const recInserts = [];
-                recRows.forEach(row => {
-                    const name = row.querySelector('.rec-name').value;
-                    const email = row.querySelector('.rec-email').value;
-                    if (email) recInserts.push({ request_id: targetId, full_name: name, email });
-                });
-                if (recInserts.length > 0) await supabaseClient.from('request_recipients').insert(recInserts);
-
-                await supabaseClient.from('request_drive_links').delete().eq('request_id', targetId);
-                const driveRows = document.querySelectorAll('#driveLinksList > div');
-                const driveInserts = [];
-                driveRows.forEach(row => {
-                    const drive_url = row.querySelector('.drive-url').value;
-                    if (drive_url) driveInserts.push({ request_id: targetId, drive_url });
-                });
-                if (driveInserts.length > 0) await supabaseClient.from('request_drive_links').insert(driveInserts);
-
-                await supabaseClient.from('request_youtube_links').delete().eq('request_id', targetId);
-                const ytRows = document.querySelectorAll('#youtubeLinksList > div');
-                const ytInserts = [];
-                ytRows.forEach(row => {
-                    const youtube_url = row.querySelector('.yt-url').value;
-                    if (youtube_url) ytInserts.push({ request_id: targetId, youtube_url });
-                });
-                if (ytInserts.length > 0) await supabaseClient.from('request_youtube_links').insert(ytInserts);
-            }
-
-            closeAdminModal();
-            await fetchDepartments();
-            await fetchRequests();
-            showGlobalAlert('สำเร็จ', 'บันทึกข้อมูลเรียบร้อยแล้ว', 'success');
         }
 
         function showSection(sec) {
@@ -1821,7 +2354,7 @@
             }
         }
 
-        // --- DASHBOARD CHARTS INSTANCES & FILTER LOGIC ---
+        // --- DASHBOARD CHARTS INSTANCES & UNIFIED BUILDER ---
         let serviceCompLineInstance = null;
         let lineDemandInstance = null;
         let statusChartInstance = null;
@@ -1837,7 +2370,7 @@
             if (!yearSelect) return;
             const years = new Set();
 
-            allRequests.forEach(req => {
+            getAuthorizedRequests().forEach(req => {
                 if (req.created_at) {
                     const y = new Date(req.created_at).getFullYear();
                     if (!isNaN(y)) years.add(y);
@@ -1845,13 +2378,12 @@
             });
 
             const sortedYears = Array.from(years).sort((a, b) => b - a);
-            let yearOptions = '<option value="">📅 เลือกปี</option>';
-            sortedYears.forEach(y => {
-                yearOptions += `<option value="${escapeHTML(y)}">${escapeHTML(y + 543)}</option>`;
-            });
+            const yearOptions = ['<option value="">📅 เลือกปี</option>']
+                .concat(sortedYears.map(y => `<option value="${escapeHTML(y)}">${escapeHTML(y + 543)}</option>`))
+                .join('');
 
             yearSelect.innerHTML = yearOptions;
-            if (popupYearSelect) popupYearSelect.innerHTML = '<option value="">📅 เลือกปี</option>' + sortedYears.map(y => `<option value="${escapeHTML(y)}">${escapeHTML(y + 543)}</option>`).join('');
+            if (popupYearSelect) popupYearSelect.innerHTML = yearOptions;
         }
 
         function populateChartDeptFilter() {
@@ -1859,13 +2391,12 @@
             const popupDeptSelect = document.getElementById('popupDeptFilter');
             if (!deptSelect || !departments) return;
 
-            let deptOptions = '<option value="">🏢 เลือกหน่วยงาน</option>';
-            departments.forEach(d => {
-                deptOptions += `<option value="${escapeHTML(d.id)}">${escapeHTML(d.department_name)}</option>`;
-            });
+            const deptOptions = ['<option value="">🏢 เลือกหน่วยงาน</option>']
+                .concat(departments.map(d => `<option value="${escapeHTML(d.id)}">${escapeHTML(d.department_name)}</option>`))
+                .join('');
 
             deptSelect.innerHTML = deptOptions;
-            if (popupDeptSelect) popupDeptSelect.innerHTML = '<option value="">🏢 เลือกหน่วยงาน</option>' + departments.map(d => `<option value="${escapeHTML(d.id)}">${escapeHTML(d.department_name)}</option>`).join('');
+            if (popupDeptSelect) popupDeptSelect.innerHTML = deptOptions;
         }
 
         function resetChartFilters() {
@@ -1900,7 +2431,224 @@
             };
         }
 
+        // ฟังก์ชันกลางสำหรับรวบรวมข้อมูลและสร้างการตั้งค่ากราฟทั้งหน้า Dashboard และหน้า Modal
+        function computeChartConfig(type, requestsList, options = {}) {
+            const isSmallScreen = window.innerWidth < 1024;
+            const legendOpts = getSquareLegendOptions();
+            const selectedService = options.selectedService || '';
+            const fillArea = Boolean(options.fillArea);
+
+            let pending = 0, inProg = 0, reviewing = 0, comp = 0, canc = 0;
+            const monthCounts = Array(12).fill(0);
+            const digitalMonthCounts = Array(12).fill(0);
+            const videoMonthCounts = Array(12).fill(0);
+            const printMonthCounts = Array(12).fill(0);
+            const deptStats = {};
+
+            requestsList.forEach(r => {
+                const s = getStatusBadge(r).status;
+                if (s === 'pending') pending++;
+                if (s === 'in_progress') inProg++;
+                if (s === 'reviewing') reviewing++;
+                if (s === 'completed') comp++;
+                if (s === 'cancelled') canc++;
+
+                if (r.created_at) {
+                    const m = new Date(r.created_at).getMonth();
+                    if (m >= 0 && m < 12) {
+                        monthCounts[m]++;
+                        const st = r.service_type || 'สื่อดิจิตอล';
+                        if (st === 'สื่อดิจิตอล') digitalMonthCounts[m]++;
+                        else if (st === 'สื่อวิดิทัศน์') videoMonthCounts[m]++;
+                        else if (st === 'สื่อสิ่งพิมพ์') printMonthCounts[m]++;
+                    }
+                }
+
+                const dName = r.departments?.department_name || 'อื่นๆ';
+                if (!deptStats[dName]) {
+                    deptStats[dName] = { pending: 0, in_progress: 0, reviewing: 0, completed: 0, cancelled: 0, total: 0 };
+                }
+                deptStats[dName][s]++;
+                deptStats[dName].total++;
+            });
+
+            const monthLabels = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+
+            if (type === 'serviceComparison') {
+                const datasets = [];
+                if (!selectedService || selectedService === 'สื่อดิจิตอล') {
+                    datasets.push({
+                        label: 'สื่อดิจิตอล',
+                        data: digitalMonthCounts,
+                        borderColor: '#EA580C',
+                        backgroundColor: fillArea ? 'rgba(234, 88, 12, 0.15)' : 'rgba(234, 88, 12, 0.1)',
+                        tension: fillArea ? 0.35 : 0.3,
+                        fill: fillArea,
+                        pointBackgroundColor: '#EA580C',
+                        pointRadius: fillArea ? 4 : 3
+                    });
+                }
+                if (!selectedService || selectedService === 'สื่อวิดิทัศน์') {
+                    datasets.push({
+                        label: 'สื่อวิดิทัศน์',
+                        data: videoMonthCounts,
+                        borderColor: '#3B82F6',
+                        backgroundColor: fillArea ? 'rgba(59, 130, 246, 0.15)' : 'rgba(59, 130, 246, 0.1)',
+                        tension: fillArea ? 0.35 : 0.3,
+                        fill: fillArea,
+                        pointBackgroundColor: '#3B82F6',
+                        pointRadius: fillArea ? 4 : 3
+                    });
+                }
+                if (!selectedService || selectedService === 'สื่อสิ่งพิมพ์') {
+                    datasets.push({
+                        label: 'สื่อสิ่งพิมพ์',
+                        data: printMonthCounts,
+                        borderColor: '#10B981',
+                        backgroundColor: fillArea ? 'rgba(16, 185, 129, 0.15)' : 'rgba(16, 185, 129, 0.1)',
+                        tension: fillArea ? 0.35 : 0.3,
+                        fill: fillArea,
+                        pointBackgroundColor: '#10B981',
+                        pointRadius: fillArea ? 4 : 3
+                    });
+                }
+                return {
+                    type: 'line',
+                    data: { labels: monthLabels, datasets },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: legendOpts } }
+                };
+            }
+
+            if (type === 'line') {
+                return {
+                    type: 'line',
+                    data: {
+                        labels: monthLabels,
+                        datasets: [{
+                            label: 'จำนวนคำขอใหม่รวม',
+                            data: monthCounts,
+                            borderColor: '#F59E0B',
+                            backgroundColor: fillArea ? 'rgba(245, 158, 11, 0.2)' : 'rgba(245, 158, 11, 0.1)',
+                            fill: true,
+                            tension: 0.3,
+                            pointBackgroundColor: '#F59E0B'
+                        }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: legendOpts } }
+                };
+            }
+
+            if (type === 'status') {
+                return {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['รอดำเนินการ', 'กำลังดำเนินการ', 'ส่งตรวจ', 'เสร็จสิ้นแล้ว', 'ยกเลิก'],
+                        datasets: [{
+                            data: [pending, inProg, reviewing, comp, canc],
+                            backgroundColor: ['#F59E0B', '#3B82F6', '#8B5CF6', '#10B981', '#F43F5E']
+                        }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: legendOpts } }
+                };
+            }
+
+            if (type === 'stacked') {
+                const deptLabels = Object.keys(deptStats);
+                return {
+                    type: 'bar',
+                    data: {
+                        labels: deptLabels,
+                        datasets: [
+                            { label: 'รอดำเนินการ', data: deptLabels.map(d => deptStats[d].pending), backgroundColor: '#F59E0B' },
+                            { label: 'กำลังดำเนินการ', data: deptLabels.map(d => deptStats[d].in_progress), backgroundColor: '#3B82F6' },
+                            { label: 'ส่งตรวจ', data: deptLabels.map(d => deptStats[d].reviewing), backgroundColor: '#8B5CF6' },
+                            { label: 'เสร็จสิ้นแล้ว', data: deptLabels.map(d => deptStats[d].completed), backgroundColor: '#10B981' },
+                            { label: 'ยกเลิก', data: deptLabels.map(d => deptStats[d].cancelled), backgroundColor: '#F43F5E' }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            x: { stacked: true, ticks: { display: !isSmallScreen } },
+                            y: { stacked: true }
+                        },
+                        plugins: { legend: legendOpts }
+                    }
+                };
+            }
+
+            if (type === 'topDept') {
+                const sortedDepts = Object.entries(deptStats)
+                    .sort((a, b) => b[1].total - a[1].total)
+                    .slice(0, TOP_DEPT_LIMIT);
+
+                return {
+                    type: 'bar',
+                    data: {
+                        labels: sortedDepts.map(d => d[0]),
+                        datasets: [{ label: 'จำนวนคำขอ', data: sortedDepts.map(d => d[1].total), backgroundColor: '#38BDF8' }]
+                    },
+                    options: {
+                        indexAxis: 'y',
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: { ticks: { display: !isSmallScreen } }
+                        },
+                        plugins: { legend: legendOpts }
+                    }
+                };
+            }
+
+            // กราฟเรดาร์ใช้สเกลเดียวกัน (ร้อยละ 0-100%) และตัดมิติที่ไม่สื่อความหมายออก
+            const totalReqs = requestsList.length;
+            const activeDeptsCount = Object.keys(deptStats).length;
+            const totalDeptsCount = departments.length;
+
+            const completionRate = totalReqs > 0 ? Math.round((comp / totalReqs) * 100) : 0;
+            const activeWorkRate = totalReqs > 0 ? Math.round(((inProg + reviewing) / totalReqs) * 100) : 0;
+            const pendingRate = totalReqs > 0 ? Math.round((pending / totalReqs) * 100) : 0;
+            const retentionRate = totalReqs > 0 ? Math.round(((totalReqs - canc) / totalReqs) * 100) : 0;
+            const deptCoverageRate = totalDeptsCount > 0 ? Math.round((activeDeptsCount / totalDeptsCount) * 100) : 0;
+
+            return {
+                type: 'radar',
+                data: {
+                    labels: [
+                        'อัตราความสำเร็จ (%)',
+                        'อยู่ระหว่างดำเนินการ (%)',
+                        'อัตรารอดำเนินการ (%)',
+                        'อัตราคงอยู่งานไม่ยกเลิก (%)',
+                        'ความครอบคลุมหน่วยงาน (%)'
+                    ],
+                    datasets: [{
+                        label: 'ภาพรวมศักยภาพการผลิต (%)',
+                        data: [completionRate, activeWorkRate, pendingRate, retentionRate, deptCoverageRate],
+                        borderColor: '#8B5CF6',
+                        backgroundColor: 'rgba(139, 92, 246, 0.25)',
+                        pointBackgroundColor: '#8B5CF6'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        r: {
+                            beginAtZero: true,
+                            min: 0,
+                            max: 100,
+                            ticks: { stepSize: 20 },
+                            pointLabels: { display: !isSmallScreen }
+                        }
+                    },
+                    plugins: { legend: legendOpts }
+                }
+            };
+        }
+
         function openChartModal(type) {
+            lastFocusedElementBeforeModal = document.activeElement;
             currentModalChartType = type;
             const modal = document.getElementById('chartModal');
             const modalTitle = document.getElementById('chartModalTitle');
@@ -1930,17 +2678,19 @@
                 modalChartInstance.destroy();
                 modalChartInstance = null;
             }
+            if (lastFocusedElementBeforeModal && typeof lastFocusedElementBeforeModal.focus === 'function') {
+                lastFocusedElementBeforeModal.focus();
+            }
         }
 
         function renderModalChartData() {
             if (!currentModalChartType) return;
 
-            const isSmallScreen = window.innerWidth < 1024;
             const selectedService = document.getElementById('popupServiceFilter').value;
             const selectedYear = document.getElementById('popupYearFilter').value;
             const selectedDept = document.getElementById('popupDeptFilter').value;
 
-            const filteredData = allRequests.filter(r => {
+            const filteredData = getAuthorizedRequests().filter(r => {
                 let matchService = true;
                 if (selectedService) matchService = (r.service_type || 'สื่อดิจิตอล') === selectedService;
 
@@ -1948,7 +2698,7 @@
                 if (selectedYear && r.created_at) matchYear = new Date(r.created_at).getFullYear().toString() === selectedYear;
 
                 let matchDept = true;
-                if (selectedDept) matchDept = r.department_id == selectedDept;
+                if (selectedDept) matchDept = String(r.department_id) === String(selectedDept);
 
                 return matchService && matchYear && matchDept;
             });
@@ -1958,383 +2708,57 @@
             }
 
             const ctx = document.getElementById('modalCanvas').getContext('2d');
-            const legendOpts = getSquareLegendOptions();
-
-            if (currentModalChartType === 'serviceComparison') {
-                const digitalCounts = Array(12).fill(0);
-                const videoCounts = Array(12).fill(0);
-                const printCounts = Array(12).fill(0);
-
-                filteredData.forEach(r => {
-                    if (r.created_at) {
-                        const m = new Date(r.created_at).getMonth();
-                        if (m >= 0 && m < 12) {
-                            const st = r.service_type || 'สื่อดิจิตอล';
-                            if (st === 'สื่อดิจิตอล') digitalCounts[m]++;
-                            else if (st === 'สื่อวิดิทัศน์') videoCounts[m]++;
-                            else if (st === 'สื่อสิ่งพิมพ์') printCounts[m]++;
-                        }
-                    }
-                });
-
-                let datasets = [];
-                if (!selectedService || selectedService === 'สื่อดิจิตอล') {
-                    datasets.push({
-                        label: 'สื่อดิจิตอล',
-                        data: digitalCounts,
-                        borderColor: '#EA580C',
-                        backgroundColor: 'rgba(234, 88, 12, 0.15)',
-                        tension: 0.35,
-                        fill: true,
-                        pointBackgroundColor: '#EA580C',
-                        pointRadius: 4
-                    });
-                }
-                if (!selectedService || selectedService === 'สื่อวิดิทัศน์') {
-                    datasets.push({
-                        label: 'สื่อวิดิทัศน์',
-                        data: videoCounts,
-                        borderColor: '#3B82F6',
-                        backgroundColor: 'rgba(59, 130, 246, 0.15)',
-                        tension: 0.35,
-                        fill: true,
-                        pointBackgroundColor: '#3B82F6',
-                        pointRadius: 4
-                    });
-                }
-                if (!selectedService || selectedService === 'สื่อสิ่งพิมพ์') {
-                    datasets.push({
-                        label: 'สื่อสิ่งพิมพ์',
-                        data: printCounts,
-                        borderColor: '#10B981',
-                        backgroundColor: 'rgba(16, 185, 129, 0.15)',
-                        tension: 0.35,
-                        fill: true,
-                        pointBackgroundColor: '#10B981',
-                        pointRadius: 4
-                    });
-                }
-
-                modalChartInstance = new Chart(ctx, {
-                    type: 'line',
-                    data: {
-                        labels: ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'],
-                        datasets: datasets
-                    },
-                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: legendOpts } }
-                });
-
-            } else if (currentModalChartType === 'line') {
-                const monthCounts = Array(12).fill(0);
-                filteredData.forEach(r => {
-                    if (r.created_at) {
-                        const m = new Date(r.created_at).getMonth();
-                        if (m >= 0 && m < 12) monthCounts[m]++;
-                    }
-                });
-
-                modalChartInstance = new Chart(ctx, {
-                    type: 'line',
-                    data: {
-                        labels: ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'],
-                        datasets: [{
-                            label: 'จำนวนคำขอใหม่รวม',
-                            data: monthCounts,
-                            borderColor: '#F59E0B',
-                            backgroundColor: 'rgba(245, 158, 11, 0.2)',
-                            fill: true,
-                            tension: 0.3,
-                            pointBackgroundColor: '#F59E0B'
-                        }]
-                    },
-                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: legendOpts } }
-                });
-
-            } else if (currentModalChartType === 'status') {
-                let pending = 0, inProg = 0, reviewing = 0, comp = 0, canc = 0;
-                filteredData.forEach(r => {
-                    const s = getStatusBadge(r).status;
-                    if (s === 'pending') pending++;
-                    if (s === 'in_progress') inProg++;
-                    if (s === 'reviewing') reviewing++;
-                    if (s === 'completed') comp++;
-                    if (s === 'cancelled') canc++;
-                });
-
-                modalChartInstance = new Chart(ctx, {
-                    type: 'doughnut',
-                    data: {
-                        labels: ['รอดำเนินการ', 'กำลังดำเนินการ', 'ส่งตรวจ', 'เสร็จสิ้นแล้ว', 'ยกเลิก'],
-                        datasets: [{
-                            data: [pending, inProg, reviewing, comp, canc],
-                            backgroundColor: ['#F59E0B', '#3B82F6', '#8B5CF6', '#10B981', '#F43F5E']
-                        }]
-                    },
-                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: legendOpts } }
-                });
-
-            } else if (currentModalChartType === 'stacked') {
-                const deptStats = {};
-                filteredData.forEach(r => {
-                    const dName = r.departments?.department_name || 'อื่นๆ';
-                    const s = getStatusBadge(r).status;
-                    if (!deptStats[dName]) deptStats[dName] = { pending: 0, in_progress: 0, reviewing: 0, completed: 0, cancelled: 0 };
-                    deptStats[dName][s]++;
-                });
-
-                const labels = Object.keys(deptStats);
-
-                modalChartInstance = new Chart(ctx, {
-                    type: 'bar',
-                    data: {
-                        labels: labels,
-                        datasets: [
-                            { label: 'รอดำเนินการ', data: labels.map(d => deptStats[d].pending), backgroundColor: '#F59E0B' },
-                            { label: 'กำลังดำเนินการ', data: labels.map(d => deptStats[d].in_progress), backgroundColor: '#3B82F6' },
-                            { label: 'ส่งตรวจ', data: labels.map(d => deptStats[d].reviewing), backgroundColor: '#8B5CF6' },
-                            { label: 'เสร็จสิ้นแล้ว', data: labels.map(d => deptStats[d].completed), backgroundColor: '#10B981' },
-                            { label: 'ยกเลิก', data: labels.map(d => deptStats[d].cancelled), backgroundColor: '#F43F5E' }
-                        ]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        scales: { 
-                            x: { stacked: true, ticks: { display: !isSmallScreen } }, 
-                            y: { stacked: true } 
-                        },
-                        plugins: { legend: legendOpts }
-                    }
-                });
-
-            } else if (currentModalChartType === 'topDept') {
-                const deptTotal = {};
-                filteredData.forEach(r => {
-                    const dName = r.departments?.department_name || 'อื่นๆ';
-                    deptTotal[dName] = (deptTotal[dName] || 0) + 1;
-                });
-
-                const sorted = Object.entries(deptTotal).sort((a, b) => b[1] - a[1]).slice(0, 8);
-
-                modalChartInstance = new Chart(ctx, {
-                    type: 'bar',
-                    data: {
-                        labels: sorted.map(d => d[0]),
-                        datasets: [{ label: 'จำนวนคำขอ', data: sorted.map(d => d[1]), backgroundColor: '#38BDF8' }]
-                    },
-                    options: {
-                        indexAxis: 'y',
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        scales: {
-                            y: { ticks: { display: !isSmallScreen } }
-                        },
-                        plugins: { legend: legendOpts }
-                    }
-                });
-
-            } else if (currentModalChartType === 'radar') {
-                let comp = 0, inProg = 0, reviewing = 0, pending = 0;
-                let recipients = 0;
-                const depts = new Set();
-
-                filteredData.forEach(r => {
-                    const s = getStatusBadge(r).status;
-                    if (s === 'completed') comp++;
-                    if (s === 'in_progress') inProg++;
-                    if (s === 'reviewing') reviewing++;
-                    if (s === 'pending') pending++;
-
-                    if (r.departments?.department_name) depts.add(r.departments.department_name);
-                    if (r.request_recipients) recipients += r.request_recipients.length;
-                });
-
-                modalChartInstance = new Chart(ctx, {
-                    type: 'radar',
-                    data: {
-                        labels: ['ปริมาณคำขอรวม', 'งานเสร็จสิ้น', 'งานกำลังทำ/ส่งตรวจ', 'ผู้รับบริการ', 'การครอบคลุมหน่วยงาน', 'งานตอบรับตามแผน'],
-                        datasets: [{
-                            label: 'ภาพรวมศักยภาพการผลิต',
-                            data: [filteredData.length, comp, inProg + reviewing, recipients, depts.size, pending + inProg + reviewing],
-                            borderColor: '#8B5CF6',
-                            backgroundColor: 'rgba(139, 92, 246, 0.25)',
-                            pointBackgroundColor: '#8B5CF6'
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        scales: { 
-                            r: { 
-                                beginAtZero: true,
-                                pointLabels: { display: !isSmallScreen }
-                            } 
-                        },
-                        plugins: { legend: legendOpts }
-                    }
-                });
-            }
+            const config = computeChartConfig(currentModalChartType, filteredData, {
+                selectedService,
+                fillArea: true
+            });
+            modalChartInstance = new Chart(ctx, config);
         }
 
         function initCharts() {
-            const legendOpts = getSquareLegendOptions();
-            const isSmallScreen = window.innerWidth < 1024;
+            serviceCompLineInstance = new Chart(
+                document.getElementById('serviceComparisonLineChart').getContext('2d'),
+                computeChartConfig('serviceComparison', [])
+            );
+            lineDemandInstance = new Chart(
+                document.getElementById('lineChartDemand').getContext('2d'),
+                computeChartConfig('line', [])
+            );
+            statusChartInstance = new Chart(
+                document.getElementById('statusChart').getContext('2d'),
+                computeChartConfig('status', [])
+            );
+            stackedDeptInstance = new Chart(
+                document.getElementById('stackedDeptChart').getContext('2d'),
+                computeChartConfig('stacked', [])
+            );
+            topDeptBarInstance = new Chart(
+                document.getElementById('topDeptBarChart').getContext('2d'),
+                computeChartConfig('topDept', [])
+            );
+            radarCapInstance = new Chart(
+                document.getElementById('radarCapabilityChart').getContext('2d'),
+                computeChartConfig('radar', [])
+            );
+        }
 
-            const ctxComp = document.getElementById('serviceComparisonLineChart').getContext('2d');
-            serviceCompLineInstance = new Chart(ctxComp, {
-                type: 'line',
-                data: {
-                    labels: ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'],
-                    datasets: [
-                        {
-                            label: 'สื่อดิจิตอล',
-                            data: Array(12).fill(0),
-                            borderColor: '#EA580C',
-                            backgroundColor: 'rgba(234, 88, 12, 0.1)',
-                            tension: 0.3,
-                            pointBackgroundColor: '#EA580C'
-                        },
-                        {
-                            label: 'สื่อวิดิทัศน์',
-                            data: Array(12).fill(0),
-                            borderColor: '#3B82F6',
-                            backgroundColor: 'rgba(59, 130, 246, 0.1)',
-                            tension: 0.3,
-                            pointBackgroundColor: '#3B82F6'
-                        },
-                        {
-                            label: 'สื่อสิ่งพิมพ์',
-                            data: Array(12).fill(0),
-                            borderColor: '#10B981',
-                            backgroundColor: 'rgba(16, 185, 129, 0.1)',
-                            tension: 0.3,
-                            pointBackgroundColor: '#10B981'
-                        }
-                    ]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: { legend: legendOpts }
-                }
-            });
-
-            const ctxLine = document.getElementById('lineChartDemand').getContext('2d');
-            lineDemandInstance = new Chart(ctxLine, {
-                type: 'line',
-                data: {
-                    labels: ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'],
-                    datasets: [{
-                        label: 'จำนวนคำขอใหม่รวม',
-                        data: Array(12).fill(0),
-                        borderColor: '#F59E0B',
-                        backgroundColor: 'rgba(245, 158, 11, 0.1)',
-                        fill: true,
-                        tension: 0.3,
-                        pointBackgroundColor: '#F59E0B'
-                    }]
-                },
-                options: { 
-                    responsive: true, 
-                    maintainAspectRatio: false,
-                    plugins: { legend: legendOpts }
-                }
-            });
-
-            const ctxStatus = document.getElementById('statusChart').getContext('2d');
-            statusChartInstance = new Chart(ctxStatus, {
-                type: 'doughnut',
-                data: {
-                    labels: ['รอดำเนินการ', 'กำลังดำเนินการ', 'ส่งตรวจ', 'เสร็จสิ้นแล้ว', 'ยกเลิก'],
-                    datasets: [{
-                        data: [0, 0, 0, 0, 0],
-                        backgroundColor: ['#F59E0B', '#3B82F6', '#8B5CF6', '#10B981', '#F43F5E']
-                    }]
-                },
-                options: { 
-                    responsive: true, 
-                    maintainAspectRatio: false,
-                    plugins: { legend: legendOpts }
-                }
-            });
-
-            const ctxStacked = document.getElementById('stackedDeptChart').getContext('2d');
-            stackedDeptInstance = new Chart(ctxStacked, {
-                type: 'bar',
-                data: {
-                    labels: [],
-                    datasets: [
-                        { label: 'รอดำเนินการ', data: [], backgroundColor: '#F59E0B' },
-                        { label: 'กำลังดำเนินการ', data: [], backgroundColor: '#3B82F6' },
-                        { label: 'ส่งตรวจ', data: [], backgroundColor: '#8B5CF6' },
-                        { label: 'เสร็จสิ้นแล้ว', data: [], backgroundColor: '#10B981' },
-                        { label: 'ยกเลิก', data: [], backgroundColor: '#F43F5E' }
-                    ]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    scales: { 
-                        x: { stacked: true, ticks: { display: !isSmallScreen } }, 
-                        y: { stacked: true } 
-                    },
-                    plugins: { legend: legendOpts }
-                }
-            });
-
-            const ctxTop = document.getElementById('topDeptBarChart').getContext('2d');
-            topDeptBarInstance = new Chart(ctxTop, {
-                type: 'bar',
-                data: {
-                    labels: [],
-                    datasets: [{ label: 'จำนวนคำขอ', data: [], backgroundColor: '#38BDF8' }]
-                },
-                options: {
-                    indexAxis: 'y',
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    scales: {
-                        y: { ticks: { display: !isSmallScreen } }
-                    },
-                    plugins: { legend: legendOpts }
-                }
-            });
-
-            const ctxRadar = document.getElementById('radarCapabilityChart').getContext('2d');
-            radarCapInstance = new Chart(ctxRadar, {
-                type: 'radar',
-                data: {
-                    labels: ['ปริมาณคำขอรวม', 'งานเสร็จสิ้น', 'งานกำลังทำ/ส่งตรวจ', 'ผู้รับบริการ', 'การครอบคลุมหน่วยงาน', 'งานตอบรับตามแผน'],
-                    datasets: [{
-                        label: 'ภาพรวมศักยภาพการผลิต',
-                        data: [0, 0, 0, 0, 0, 0],
-                        borderColor: '#8B5CF6',
-                        backgroundColor: 'rgba(139, 92, 246, 0.25)',
-                        pointBackgroundColor: '#8B5CF6'
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    scales: { 
-                        r: { 
-                            beginAtZero: true,
-                            pointLabels: { display: !isSmallScreen }
-                        } 
-                    },
-                    plugins: { legend: legendOpts }
-                }
-            });
+        function applyChartConfig(instance, config) {
+            if (!instance) return;
+            instance.data.labels = config.data.labels;
+            instance.data.datasets = config.data.datasets;
+            if (config.options.scales) {
+                instance.options.scales = config.options.scales;
+            }
+            instance.update();
         }
 
         function updateDashboardStats() {
-            const isSmallScreen = window.innerWidth < 1024;
-            const selectedService = document.getElementById('chartServiceFilter')?.value;
-            const selectedYear = document.getElementById('chartYearFilter')?.value;
-            const selectedDept = document.getElementById('chartDeptFilter')?.value;
-            const selectedStatus = document.getElementById('chartStatusFilter')?.value;
+            const selectedService = document.getElementById('chartServiceFilter')?.value || '';
+            const selectedYear = document.getElementById('chartYearFilter')?.value || '';
+            const selectedDept = document.getElementById('chartDeptFilter')?.value || '';
+            const selectedStatus = document.getElementById('chartStatusFilter')?.value || '';
 
-            const requestsToProcess = allRequests.filter(r => {
+            const requestsToProcess = getAuthorizedRequests().filter(r => {
                 let matchService = true;
                 if (selectedService) {
                     matchService = (r.service_type || 'สื่อดิจิตอล') === selectedService;
@@ -2347,7 +2771,7 @@
 
                 let matchDept = true;
                 if (selectedDept) {
-                    matchDept = r.department_id == selectedDept;
+                    matchDept = String(r.department_id) === String(selectedDept);
                 }
 
                 let matchStatus = true;
@@ -2358,109 +2782,22 @@
                 return matchService && matchYear && matchDept && matchStatus;
             });
 
-            let pending = 0, inProg = 0, reviewing = 0, comp = 0, canc = 0;
-            const monthCounts = Array(12).fill(0);
-            const digitalMonthCounts = Array(12).fill(0);
-            const videoMonthCounts = Array(12).fill(0);
-            const printMonthCounts = Array(12).fill(0);
-            const deptStats = {};
-            let totalRecipients = 0;
-
-            requestsToProcess.forEach(r => {
-                const s = getStatusBadge(r).status;
-                if (s === 'pending') pending++;
-                if (s === 'in_progress') inProg++;
-                if (s === 'reviewing') reviewing++;
-                if (s === 'completed') comp++;
-                if (s === 'cancelled') canc++;
-
-                if (r.created_at) {
-                    const m = new Date(r.created_at).getMonth();
-                    if (m >= 0 && m < 12) {
-                        monthCounts[m]++;
-                        const st = r.service_type || 'สื่อดิจิตอล';
-                        if (st === 'สื่อดิจิตอล') digitalMonthCounts[m]++;
-                        else if (st === 'สื่อวิดิทัศน์') videoMonthCounts[m]++;
-                        else if (st === 'สื่อสิ่งพิมพ์') printMonthCounts[m]++;
-                    }
-                }
-
-                const dName = r.departments?.department_name || 'อื่นๆ';
-                if (!deptStats[dName]) {
-                    deptStats[dName] = { pending: 0, in_progress: 0, reviewing: 0, completed: 0, cancelled: 0, total: 0 };
-                }
-                deptStats[dName][s]++;
-                deptStats[dName].total++;
-
-                if (r.request_recipients && Array.isArray(r.request_recipients)) {
-                    totalRecipients += r.request_recipients.length;
-                }
-            });
-
-            if (serviceCompLineInstance) {
-                serviceCompLineInstance.data.datasets[0].data = digitalMonthCounts;
-                serviceCompLineInstance.data.datasets[1].data = videoMonthCounts;
-                serviceCompLineInstance.data.datasets[2].data = printMonthCounts;
-                serviceCompLineInstance.update();
-            }
-
-            if (lineDemandInstance) {
-                lineDemandInstance.data.datasets[0].data = monthCounts;
-                lineDemandInstance.update();
-            }
-
-            if (statusChartInstance) {
-                statusChartInstance.data.datasets[0].data = [pending, inProg, reviewing, comp, canc];
-                statusChartInstance.update();
-            }
-
-            const deptLabels = Object.keys(deptStats);
-            if (stackedDeptInstance) {
-                stackedDeptInstance.options.scales.x.ticks.display = !isSmallScreen;
-                stackedDeptInstance.data.labels = deptLabels;
-                stackedDeptInstance.data.datasets[0].data = deptLabels.map(d => deptStats[d].pending);
-                stackedDeptInstance.data.datasets[1].data = deptLabels.map(d => deptStats[d].in_progress);
-                stackedDeptInstance.data.datasets[2].data = deptLabels.map(d => deptStats[d].reviewing);
-                stackedDeptInstance.data.datasets[3].data = deptLabels.map(d => deptStats[d].completed);
-                stackedDeptInstance.data.datasets[4].data = deptLabels.map(d => deptStats[d].cancelled);
-                stackedDeptInstance.update();
-            }
-
-            const sortedDepts = Object.entries(deptStats)
-                .sort((a, b) => b[1].total - a[1].total)
-                .slice(0, 5);
-
-            if (topDeptBarInstance) {
-                topDeptBarInstance.options.scales.y.ticks.display = !isSmallScreen;
-                topDeptBarInstance.data.labels = sortedDepts.map(d => d[0]);
-                topDeptBarInstance.data.datasets[0].data = sortedDepts.map(d => d[1].total);
-                topDeptBarInstance.update();
-            }
-
-            if (radarCapInstance) {
-                radarCapInstance.options.scales.r.pointLabels.display = !isSmallScreen;
-                const totalReqs = requestsToProcess.length;
-                const activeDeptsCount = deptLabels.length;
-                const onTimeProgress = pending + inProg + reviewing;
-
-                radarCapInstance.data.datasets[0].data = [
-                    totalReqs,
-                    comp,
-                    inProg + reviewing,
-                    totalRecipients,
-                    activeDeptsCount,
-                    onTimeProgress
-                ];
-                radarCapInstance.update();
-            }
+            applyChartConfig(serviceCompLineInstance, computeChartConfig('serviceComparison', requestsToProcess, { selectedService }));
+            applyChartConfig(lineDemandInstance, computeChartConfig('line', requestsToProcess));
+            applyChartConfig(statusChartInstance, computeChartConfig('status', requestsToProcess));
+            applyChartConfig(stackedDeptInstance, computeChartConfig('stacked', requestsToProcess));
+            applyChartConfig(topDeptBarInstance, computeChartConfig('topDept', requestsToProcess));
+            applyChartConfig(radarCapInstance, computeChartConfig('radar', requestsToProcess));
         }
 
-        window.addEventListener('resize', () => {
+        const debouncedResizeHandler = debounce(() => {
             updateDashboardStats();
             if (modalChartInstance) {
                 renderModalChartData();
             }
-        });
+        }, 200);
+
+        window.addEventListener('resize', debouncedResizeHandler);
     </script>
 </body>
 </html>
