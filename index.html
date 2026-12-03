@@ -3,7 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' data: https://cdnjs.cloudflare.com https://fonts.gstatic.com; img-src 'self' data: blob: https://raw.githubusercontent.com https://*.supabase.co; connect-src 'self' https://usoyugzgwrxipvptexzy.supabase.co wss://usoyugzgwrxipvptexzy.supabase.co https://cdn.jsdelivr.net;">
+    <!-- CSP: ไม่อนุญาต inline script ทั่วไปแล้ว ('unsafe-inline' ถูกนำออก) อนุญาตเฉพาะสคริปต์ 2 บล็อกของหน้านี้ผ่านค่า sha256
+         ⚠️ ถ้าแก้ไขโค้ดภายในแท็ก script แบบ inline บล็อกใดก็ตาม (แม้แต่ช่องว่าง) ต้องอัปเดตค่า sha256 ด้านล่างให้ตรง ไม่เช่นนั้นหน้าเว็บจะไม่ทำงาน
+            วิธีง่ายสุด: เปิดหน้าเว็บ > F12 > Console เบราว์เซอร์จะแสดงข้อความ "Refused to execute inline script ... 'sha256-xxxx'"
+            ให้นำค่า 'sha256-xxxx' นั้นมาแทนค่าเดิมของบล็อกที่แก้ไข
+         'unsafe-eval' คงไว้เพื่อความเข้ากันได้กับ Tailwind Play CDN
+         (frame-ancestors ต้องตั้งเป็น HTTP Header ที่ Hosting ไม่สามารถใช้ผ่าน meta ได้) -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-QyroxBTjkS+fCMZxOEuPOeOmL3IzQ2z4KrXjXN7yWec=' 'sha256-tVU2EspYbJydB2qpBwCFRFWn7125i5m5q0Pf65kKz4s=' 'unsafe-eval' https://cdn.tailwindcss.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' data: https://cdnjs.cloudflare.com https://fonts.gstatic.com; img-src 'self' data: blob: https://raw.githubusercontent.com https://*.supabase.co; connect-src 'self' https://usoyugzgwrxipvptexzy.supabase.co wss://usoyugzgwrxipvptexzy.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self';">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <meta name="description" content="EdTechLists ระบบจัดเก็บข้อมูลการผลิตสื่อในหน่วยงาน งานเทคโนโลยีการศึกษา คณะวิศวกรรมศาสตร์ สจล.">
     <title>EdTechLists — ระบบจัดเก็บข้อมูลการผลิตสื่อในหน่วยงาน</title>
     
     <!-- Tailwind CSS CDN -->
@@ -59,7 +67,7 @@
             <h3 id="globalAlertTitle" class="text-base sm:text-lg font-bold text-slate-900"></h3>
             <p id="globalAlertMessage" class="text-xs sm:text-sm text-slate-600 leading-relaxed"></p>
             <div class="flex justify-center pt-1">
-                <button type="button" onclick="closeGlobalAlert()" class="px-6 py-2 bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold rounded-xl text-xs sm:text-sm transition shadow">
+                <button type="button" data-click="closeGlobalAlert" class="px-6 py-2 bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold rounded-xl text-xs sm:text-sm transition shadow">
                     ตกลง
                 </button>
             </div>
@@ -75,10 +83,10 @@
             <h3 id="confirmModalTitle" class="text-base sm:text-lg font-bold text-slate-900">ยืนยันการลบข้อมูล</h3>
             <p id="confirmModalMessage" class="text-xs sm:text-sm text-slate-600 leading-relaxed">คุณต้องการลบรายการคำขอนี้ใช่หรือไม่? การลบจะไม่สามารถกู้คืนได้</p>
             <div class="flex justify-center gap-2 pt-1">
-                <button type="button" id="confirmCancelBtn" onclick="closeConfirmModal(false)" class="px-5 py-2 border border-slate-300 hover:bg-slate-100 text-slate-700 font-bold rounded-xl text-xs sm:text-sm transition">
+                <button type="button" id="confirmCancelBtn" data-click="confirmCancel" class="px-5 py-2 border border-slate-300 hover:bg-slate-100 text-slate-700 font-bold rounded-xl text-xs sm:text-sm transition">
                     ยกเลิก
                 </button>
-                <button type="button" id="confirmAcceptBtn" onclick="closeConfirmModal(true)" class="px-5 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl text-xs sm:text-sm transition shadow">
+                <button type="button" id="confirmAcceptBtn" data-click="confirmAccept" class="px-5 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl text-xs sm:text-sm transition shadow">
                     ยืนยันการลบ
                 </button>
             </div>
@@ -89,8 +97,8 @@
     <nav class="bg-brand-navy text-white shadow-lg sticky top-0 z-40">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between h-16 items-center">
-                <div class="flex items-center space-x-3 cursor-pointer" onclick="switchNavTab('home')">
-                    <img src="logo.png" alt="Logo" class="h-10 w-auto object-contain" onerror="this.onerror=null; this.src='https://raw.githubusercontent.com/textbook-TH/EvalTrack/main/logo.png';">
+                <div class="flex items-center space-x-3 cursor-pointer rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400" data-click="switchNavTab" data-arg="home" role="button" tabindex="0" aria-label="ไปหน้าหลัก" data-keyactivate>
+                    <img src="logo.png" alt="Logo" class="h-10 w-auto object-contain" id="brandLogo">
                     <div>
                         <span class="font-bold text-lg leading-none block">EdTechLists</span>
                         <span class="text-[10px] sm:text-xs text-slate-400 font-light block">ระบบจัดเก็บข้อมูลการผลิตสื่อในหน่วยงาน</span>
@@ -100,19 +108,19 @@
                 <!-- Capsule Navigation Bar -->
                 <div class="flex items-center space-x-2" id="navActionContainer">
                     <div id="navMenu" class="bg-slate-800/80 p-1 rounded-full border border-slate-700 flex items-center space-x-1 shadow-inner">
-                        <button id="navHomeBtn" onclick="switchNavTab('home')" class="px-3 sm:px-4 py-1.5 rounded-full text-xs font-bold transition-all duration-200 bg-amber-400 text-slate-950 shadow flex items-center" title="หน้าหลัก">
+                        <button id="navHomeBtn" data-click="switchNavTab" data-arg="home" class="px-3 sm:px-4 py-1.5 rounded-full text-xs font-bold transition-all duration-200 bg-amber-400 text-slate-950 shadow flex items-center" title="หน้าหลัก">
                             <i class="fa-solid fa-house sm:mr-1"></i>
                             <span class="hidden sm:inline">หน้าหลัก</span>
                         </button>
-                        <button id="loginBtn" onclick="openAuthModal('signin')" class="px-3 sm:px-4 py-1.5 rounded-full text-xs font-bold text-slate-300 hover:bg-amber-400 hover:text-slate-950 transition-all duration-200 flex items-center" title="เข้าสู่ระบบ">
+                        <button id="loginBtn" data-click="openAuthModal" data-arg="signin" class="px-3 sm:px-4 py-1.5 rounded-full text-xs font-bold text-slate-300 hover:bg-amber-400 hover:text-slate-950 transition-all duration-200 flex items-center" title="เข้าสู่ระบบ">
                             <i class="fa-solid fa-right-to-bracket sm:mr-1"></i>
                             <span class="hidden sm:inline">เข้าสู่ระบบ</span>
                         </button>
-                        <button id="roleTabBtn" onclick="switchNavTab('role')" class="hidden px-3 sm:px-4 py-1.5 rounded-full text-xs font-bold transition-all duration-200 text-slate-300 hover:text-white flex items-center">
+                        <button id="roleTabBtn" data-click="switchNavTab" data-arg="role" class="hidden px-3 sm:px-4 py-1.5 rounded-full text-xs font-bold transition-all duration-200 text-slate-300 hover:text-white flex items-center">
                             <i id="roleTabIcon" class="fa-solid fa-user-shield sm:mr-1"></i>
                             <span id="roleTabText" class="hidden sm:inline">ผู้ขอใช้บริการ</span>
                         </button>
-                        <button id="logoutBtn" onclick="handleSignOut()" class="hidden px-3 sm:px-4 py-1.5 rounded-full text-xs font-bold text-slate-300 hover:bg-amber-400 hover:text-slate-950 transition-all duration-200 flex items-center" title="ออกจากระบบ">
+                        <button id="logoutBtn" data-click="signOut" class="hidden px-3 sm:px-4 py-1.5 rounded-full text-xs font-bold text-slate-300 hover:bg-amber-400 hover:text-slate-950 transition-all duration-200 flex items-center" title="ออกจากระบบ">
                             <i class="fa-solid fa-power-off sm:mr-1"></i>
                             <span class="hidden sm:inline">ออกจากระบบ</span>
                         </button>
@@ -138,27 +146,27 @@
                     
                     <!-- สถิติ ซ่อนบนมือถือ (เพิ่มการคลิกกรองตามสถานะ) -->
                     <div class="hidden sm:grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 pt-2">
-                        <div onclick="filterByCardStatus('')" class="cursor-pointer bg-slate-800/80 border border-slate-700/60 p-3.5 rounded-xl text-center space-y-1 hover:border-slate-600 transition">
+                        <div data-click="filterByCardStatus" data-arg="" role="button" tabindex="0" aria-label="กรองรายการ: คำขอทั้งหมด" data-keyactivate class="cursor-pointer bg-slate-800/80 border border-slate-700/60 p-3.5 rounded-xl text-center space-y-1 hover:border-slate-600 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400">
                             <p id="statTotal" class="text-2xl font-bold text-white">0</p>
                             <span class="text-[11px] text-slate-400 block font-light">คำขอทั้งหมด</span>
                         </div>
-                        <div onclick="filterByCardStatus('pending')" class="cursor-pointer bg-slate-800/80 border border-amber-500/30 p-3.5 rounded-xl text-center space-y-1 hover:border-amber-500/50 transition">
+                        <div data-click="filterByCardStatus" data-arg="pending" role="button" tabindex="0" aria-label="กรองรายการ: รอดำเนินการ" data-keyactivate class="cursor-pointer bg-slate-800/80 border border-amber-500/30 p-3.5 rounded-xl text-center space-y-1 hover:border-amber-500/50 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400">
                             <p id="statPending" class="text-2xl font-bold text-amber-400">0</p>
                             <span class="text-[11px] text-slate-400 block font-light">รอดำเนินการ</span>
                         </div>
-                        <div onclick="filterByCardStatus('in_progress')" class="cursor-pointer bg-slate-800/80 border border-blue-500/30 p-3.5 rounded-xl text-center space-y-1 hover:border-blue-500/50 transition">
+                        <div data-click="filterByCardStatus" data-arg="in_progress" role="button" tabindex="0" aria-label="กรองรายการ: กำลังดำเนินการ" data-keyactivate class="cursor-pointer bg-slate-800/80 border border-blue-500/30 p-3.5 rounded-xl text-center space-y-1 hover:border-blue-500/50 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400">
                             <p id="statInProgress" class="text-2xl font-bold text-blue-400">0</p>
                             <span class="text-[11px] text-slate-400 block font-light">กำลังดำเนินการ</span>
                         </div>
-                        <div onclick="filterByCardStatus('reviewing')" class="cursor-pointer bg-slate-800/80 border border-purple-500/30 p-3.5 rounded-xl text-center space-y-1 hover:border-purple-500/50 transition">
+                        <div data-click="filterByCardStatus" data-arg="reviewing" role="button" tabindex="0" aria-label="กรองรายการ: ส่งตรวจ" data-keyactivate class="cursor-pointer bg-slate-800/80 border border-purple-500/30 p-3.5 rounded-xl text-center space-y-1 hover:border-purple-500/50 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400">
                             <p id="statReviewing" class="text-2xl font-bold text-purple-400">0</p>
                             <span class="text-[11px] text-slate-400 block font-light">ส่งตรวจ</span>
                         </div>
-                        <div onclick="filterByCardStatus('completed')" class="cursor-pointer bg-slate-800/80 border border-emerald-500/30 p-3.5 rounded-xl text-center space-y-1 hover:border-emerald-500/50 transition">
+                        <div data-click="filterByCardStatus" data-arg="completed" role="button" tabindex="0" aria-label="กรองรายการ: เสร็จสิ้นแล้ว" data-keyactivate class="cursor-pointer bg-slate-800/80 border border-emerald-500/30 p-3.5 rounded-xl text-center space-y-1 hover:border-emerald-500/50 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400">
                             <p id="statCompleted" class="text-2xl font-bold text-emerald-400">0</p>
                             <span class="text-[11px] text-slate-400 block font-light">เสร็จสิ้นแล้ว</span>
                         </div>
-                        <div onclick="filterByCardStatus('cancelled')" class="cursor-pointer bg-slate-800/80 border border-rose-500/30 p-3.5 rounded-xl text-center space-y-1 hover:border-rose-500/50 transition">
+                        <div data-click="filterByCardStatus" data-arg="cancelled" role="button" tabindex="0" aria-label="กรองรายการ: ยกเลิกดำเนินการ" data-keyactivate class="cursor-pointer bg-slate-800/80 border border-rose-500/30 p-3.5 rounded-xl text-center space-y-1 hover:border-rose-500/50 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400">
                             <p id="statCancelled" class="text-2xl font-bold text-rose-400">0</p>
                             <span class="text-[11px] text-slate-400 block font-light">ยกเลิกดำเนินการ</span>
                         </div>
@@ -169,27 +177,27 @@
             <div class="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row gap-2.5 items-center justify-between">
                 <div class="relative flex-grow w-full md:w-auto">
                     <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-slate-400 text-sm"></i>
-                    <input type="text" id="searchInput" oninput="debouncedFilterRequests()" placeholder="ค้นสื่อดิจิตอล, ผู้ขอรับบริการ, หน่วยงาน..." 
+                    <input type="text" id="searchInput" data-input="searchRequests" aria-label="ค้นหารายการคำขอ" autocomplete="off" placeholder="ค้นสื่อดิจิตอล, ผู้ขอรับบริการ, หน่วยงาน..." 
                            class="w-full pl-9 pr-4 py-2 rounded-xl text-slate-900 bg-slate-50 border border-slate-200 shadow-none focus:outline-none focus:ring-2 focus:ring-slate-400 text-xs">
                 </div>
                 
                 <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full md:w-auto shrink-0">
-                    <select id="serviceTypeFilter" onchange="filterRequests(true)" class="appearance-none w-full sm:w-auto px-3 py-2 rounded-xl text-slate-700 bg-slate-50 border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-slate-400">
+                    <select id="serviceTypeFilter" aria-label="กรองตามการให้บริการ" data-change="filterRequests" class="appearance-none w-full sm:w-auto px-3 py-2 rounded-xl text-slate-700 bg-slate-50 border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-slate-400">
                         <option value="">🛠️ เลือกการให้บริการ</option>
                         <option value="สื่อดิจิตอล">สื่อดิจิตอล</option>
                         <option value="สื่อวิดิทัศน์">สื่อวิดิทัศน์</option>
                         <option value="สื่อสิ่งพิมพ์">สื่อสิ่งพิมพ์</option>
                     </select>
 
-                    <select id="departmentFilter" onchange="filterRequests(true)" class="appearance-none w-full sm:w-auto px-3 py-2 rounded-xl text-slate-700 bg-slate-50 border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-slate-400">
+                    <select id="departmentFilter" aria-label="กรองตามหน่วยงาน" data-change="filterRequests" class="appearance-none w-full sm:w-auto px-3 py-2 rounded-xl text-slate-700 bg-slate-50 border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-slate-400">
                         <option value="">🏢 เลือกหน่วยงาน</option>
                     </select>
 
-                    <select id="yearFilter" onchange="filterRequests(true)" class="appearance-none w-full sm:w-auto px-3 py-2 rounded-xl text-slate-700 bg-slate-50 border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-slate-400">
+                    <select id="yearFilter" aria-label="กรองตามปี" data-change="filterRequests" class="appearance-none w-full sm:w-auto px-3 py-2 rounded-xl text-slate-700 bg-slate-50 border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-slate-400">
                         <option value="">📅 เลือกปี</option>
                     </select>
 
-                    <button onclick="toggleStatsChartModal()" class="w-full sm:w-auto px-4 py-2 bg-slate-900 hover:bg-slate-800 text-amber-400 font-medium rounded-xl text-xs transition flex items-center justify-center whitespace-nowrap shadow-sm border border-slate-800">
+                    <button data-click="toggleStatsChartModal" class="w-full sm:w-auto px-4 py-2 bg-slate-900 hover:bg-slate-800 text-amber-400 font-medium rounded-xl text-xs transition flex items-center justify-center whitespace-nowrap shadow-sm border border-slate-800">
                         <i class="fa-solid fa-chart-pie mr-1.5 text-amber-400"></i> กราฟสถิติ
                     </button>
                 </div>
@@ -200,7 +208,7 @@
                     <i class="fa-solid fa-user-shield text-lg text-brand-accent"></i>
                     <span class="font-semibold text-xs md:text-sm">โหมดเจ้าหน้าที่ (Admin Control Panel)</span>
                 </div>
-                <button onclick="openCreateModal()" class="bg-brand-accent hover:bg-orange-700 text-white px-4 py-2 rounded-xl text-xs font-medium shadow transition flex items-center">
+                <button data-click="openCreateModal" class="bg-brand-accent hover:bg-orange-700 text-white px-4 py-2 rounded-xl text-xs font-medium shadow transition flex items-center">
                     <i class="fa-solid fa-plus mr-1.5"></i> สร้างรายการคำขอใหม่
                 </button>
             </div>
@@ -209,16 +217,17 @@
             <div id="adminTableView" class="bg-white rounded-3xl border border-slate-200/90 shadow-sm overflow-hidden p-2">
                 <div class="overflow-x-auto">
                     <table class="w-full text-left border-collapse">
+                        <caption class="sr-only">รายการคำขอรับบริการผลิตสื่อ</caption>
                         <thead>
                             <tr class="bg-[#F0F4F8] text-[#334155] text-xs font-bold border-b border-slate-100">
-                                <th class="py-4 px-4 sm:px-6 rounded-l-xl w-24 sm:w-28">
+                                <th scope="col" class="py-4 px-4 sm:px-6 rounded-l-xl w-24 sm:w-28">
                                     <span class="sm:hidden">รหัส</span>
                                     <span class="hidden sm:inline">รหัสใบแจ้ง</span>
                                 </th>
-                                <th class="py-4 px-4 sm:px-6 whitespace-nowrap">งานที่ฉันได้รับมอบหมาย</th>
-                                <th class="hidden sm:table-cell ipad-portrait-hide-recipient py-4 px-4 sm:px-6">ผู้รับบริการ</th>
-                                <th class="py-4 px-4 sm:px-6 text-right w-36 sm:w-44">สถานะ</th>
-                                <th id="thActionHeader" class="hidden py-4 px-6 text-center rounded-r-xl w-40">จัดการ</th>
+                                <th scope="col" class="py-4 px-4 sm:px-6 whitespace-nowrap">งานที่ฉันได้รับมอบหมาย</th>
+                                <th scope="col" class="hidden sm:table-cell ipad-portrait-hide-recipient py-4 px-4 sm:px-6">ผู้รับบริการ</th>
+                                <th scope="col" class="py-4 px-4 sm:px-6 text-right w-36 sm:w-44">สถานะ</th>
+                                <th scope="col" id="thActionHeader" class="hidden py-4 px-6 text-center rounded-r-xl w-40">จัดการ</th>
                             </tr>
                         </thead>
                         <tbody id="adminTableBody" class="divide-y divide-slate-100 text-xs"></tbody>
@@ -242,13 +251,13 @@
 
                 <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full xl:w-auto justify-start xl:justify-end">
                     <div class="relative flex-1 sm:flex-none">
-                        <select id="chartDeptFilter" onchange="updateDashboardStats()" class="w-full appearance-none px-3 sm:px-3.5 py-2 rounded-xl text-slate-700 bg-slate-50 border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-slate-400 font-medium">
+                        <select id="chartDeptFilter" aria-label="กรองกราฟตามหน่วยงาน" data-change="updateDashboardStats" class="w-full appearance-none px-3 sm:px-3.5 py-2 rounded-xl text-slate-700 bg-slate-50 border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-slate-400 font-medium">
                             <option value="">🏢 เลือกหน่วยงาน</option>
                         </select>
                     </div>
 
                     <div class="relative flex-1 sm:flex-none">
-                        <select id="chartServiceFilter" onchange="updateDashboardStats()" class="w-full appearance-none px-3 sm:px-3.5 py-2 rounded-xl text-slate-700 bg-slate-50 border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-slate-400 font-medium">
+                        <select id="chartServiceFilter" aria-label="กรองกราฟตามการให้บริการ" data-change="updateDashboardStats" class="w-full appearance-none px-3 sm:px-3.5 py-2 rounded-xl text-slate-700 bg-slate-50 border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-slate-400 font-medium">
                             <option value="">🛠️ เลือกการให้บริการ</option>
                             <option value="สื่อดิจิตอล">สื่อดิจิตอล</option>
                             <option value="สื่อวิดิทัศน์">สื่อวิดิทัศน์</option>
@@ -257,13 +266,13 @@
                     </div>
 
                     <div class="relative flex-1 sm:flex-none">
-                        <select id="chartYearFilter" onchange="updateDashboardStats()" class="w-full appearance-none px-3 sm:px-3.5 py-2 rounded-xl text-slate-700 bg-slate-50 border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-slate-400 font-medium">
+                        <select id="chartYearFilter" aria-label="กรองกราฟตามปี" data-change="updateDashboardStats" class="w-full appearance-none px-3 sm:px-3.5 py-2 rounded-xl text-slate-700 bg-slate-50 border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-slate-400 font-medium">
                             <option value="">📅 เลือกปี</option>
                         </select>
                     </div>
 
                     <div class="relative flex-1 sm:flex-none">
-                        <select id="chartStatusFilter" onchange="updateDashboardStats()" class="w-full appearance-none px-3 sm:px-3.5 py-2 rounded-xl text-slate-700 bg-slate-50 border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-slate-400 font-medium">
+                        <select id="chartStatusFilter" aria-label="กรองกราฟตามสถานะ" data-change="updateDashboardStats" class="w-full appearance-none px-3 sm:px-3.5 py-2 rounded-xl text-slate-700 bg-slate-50 border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-slate-400 font-medium">
                             <option value="">📌 เลือกสถานะ</option>
                             <option value="pending">รอดำเนินการ</option>
                             <option value="in_progress">กำลังดำเนินการ</option>
@@ -273,12 +282,12 @@
                         </select>
                     </div>
 
-                    <button onclick="resetChartFilters()" title="รีเซ็ตตัวกรอง" class="hidden sm:inline-flex px-3 sm:px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs transition items-center justify-center whitespace-nowrap">
+                    <button data-click="resetChartFilters" title="รีเซ็ตตัวกรอง" class="hidden sm:inline-flex px-3 sm:px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs transition items-center justify-center whitespace-nowrap">
                         <i class="fa-solid fa-rotate-left sm:mr-1.5 text-slate-500"></i>
                         <span>รีเซ็ตตัวกรอง</span>
                     </button>
 
-                    <button onclick="showSection('landing')" title="กลับหน้าหลัก" class="px-3 sm:px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs transition flex items-center justify-center whitespace-nowrap">
+                    <button data-click="showSection" data-arg="landing" title="กลับหน้าหลัก" class="px-3 sm:px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs transition flex items-center justify-center whitespace-nowrap">
                         <i class="fa-solid fa-arrow-left sm:mr-1.5"></i>
                         <span class="hidden sm:inline">กลับหน้าหลัก</span>
                     </button>
@@ -286,7 +295,7 @@
             </div>
 
             <!-- กราฟเส้นเปรียบเทียบการให้บริการรายเดือน -->
-            <div onclick="openChartModal('serviceComparison')" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm cursor-pointer hover:border-amber-400 transition relative group">
+            <div data-click="openChartModal" data-arg="serviceComparison" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm cursor-pointer hover:border-amber-400 transition relative group">
                 <h3 class="font-bold text-slate-800 mb-4 text-xs flex items-center">
                     <i class="fa-solid fa-chart-line text-brand-accent mr-1.5"></i> 1. เปรียบเทียบจำนวนงานแต่ละเดือน
                 </h3>
@@ -294,7 +303,7 @@
             </div>
 
             <!-- Grid Charts Cards -->
-            <div onclick="openChartModal('line')" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm cursor-pointer hover:border-amber-400 transition relative group">
+            <div data-click="openChartModal" data-arg="line" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm cursor-pointer hover:border-amber-400 transition relative group">
                 <h3 class="font-bold text-slate-800 mb-4 text-xs flex items-center">
                     <i class="fa-solid fa-chart-line text-amber-500 mr-1.5"></i> 2. แนวโน้มคำขอรับบริการรายเดือน
                 </h3>
@@ -302,14 +311,14 @@
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div onclick="openChartModal('status')" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm cursor-pointer hover:border-amber-400 transition relative group">
+                <div data-click="openChartModal" data-arg="status" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm cursor-pointer hover:border-amber-400 transition relative group">
                     <h3 class="font-bold text-slate-800 mb-4 text-xs flex items-center pr-20">
                         <i class="fa-solid fa-chart-pie text-amber-500 mr-1.5"></i> 3. สถิติจำนวนคำขอแบ่งตามสถานะ
                     </h3>
                     <div class="h-64 sm:h-72"><canvas id="statusChart"></canvas></div>
                 </div>
 
-                <div onclick="openChartModal('stacked')" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm cursor-pointer hover:border-amber-400 transition relative group">
+                <div data-click="openChartModal" data-arg="stacked" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm cursor-pointer hover:border-amber-400 transition relative group">
                     <h3 class="font-bold text-slate-800 mb-4 text-xs flex items-center pr-20">
                         <i class="fa-solid fa-chart-column text-amber-500 mr-1.5"></i> 4. ปริมาณงานจำแนกรายหน่วยงาน
                     </h3>
@@ -318,14 +327,14 @@
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div onclick="openChartModal('topDept')" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm cursor-pointer hover:border-amber-400 transition relative group">
+                <div data-click="openChartModal" data-arg="topDept" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm cursor-pointer hover:border-amber-400 transition relative group">
                     <h3 class="font-bold text-slate-800 mb-4 text-xs flex items-center pr-20">
                         <i class="fa-solid fa-ranking-star text-amber-500 mr-1.5"></i> 5. อันดับหน่วยงานที่มีคำขอสูงสุด
                     </h3>
                     <div class="h-64 sm:h-72"><canvas id="topDeptBarChart"></canvas></div>
                 </div>
 
-                <div onclick="openChartModal('radar')" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm cursor-pointer hover:border-amber-400 transition relative group">
+                <div data-click="openChartModal" data-arg="radar" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm cursor-pointer hover:border-amber-400 transition relative group">
                     <h3 class="font-bold text-slate-800 mb-4 text-xs flex items-center pr-20">
                         <i class="fa-solid fa-spider text-amber-500 mr-1.5"></i> 6. มิติศักยภาพในการให้บริการ
                     </h3>
@@ -346,7 +355,7 @@
     <!-- MODAL 4: EXPANDED CHART MODAL -->
     <div id="chartModal" role="dialog" aria-modal="true" aria-labelledby="chartModalTitle" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 hidden">
         <div class="bg-white rounded-3xl max-w-4xl sm:max-w-5xl w-full max-h-[90vh] overflow-y-auto p-5 sm:p-7 shadow-2xl space-y-4 relative border border-slate-100">
-            <button type="button" onclick="closeChartModal()" aria-label="ปิดหน้าต่าง" class="absolute top-4 right-4 sm:top-5 sm:right-5 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-700 transition flex items-center justify-center">
+            <button type="button" data-click="closeChartModal" aria-label="ปิดหน้าต่าง" class="absolute top-4 right-4 sm:top-5 sm:right-5 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-700 transition flex items-center justify-center">
                 <i class="fa-solid fa-xmark text-base"></i>
             </button>
 
@@ -362,7 +371,7 @@
                 <!-- 1. ตัวกรองการให้บริการ -->
                 <div class="flex items-center gap-1.5 shrink-0">
                     <label for="popupServiceFilter" class="hidden sm:inline text-slate-600 font-semibold whitespace-nowrap">เลือกบริการ:</label>
-                    <select id="popupServiceFilter" onchange="renderModalChartData()" class="appearance-none px-3 py-1.5 rounded-xl text-slate-700 bg-white border border-slate-300 font-medium focus:outline-none focus:ring-2 focus:ring-amber-400 text-xs">
+                    <select id="popupServiceFilter" data-change="renderModalChartData" class="appearance-none px-3 py-1.5 rounded-xl text-slate-700 bg-white border border-slate-300 font-medium focus:outline-none focus:ring-2 focus:ring-amber-400 text-xs">
                         <option value="">🛠️ เลือกการให้บริการ</option>
                         <option value="สื่อดิจิตอล">สื่อดิจิตอล</option>
                         <option value="สื่อวิดิทัศน์">สื่อวิดิทัศน์</option>
@@ -371,16 +380,16 @@
                 </div>
 
                 <!-- 2. ตัวกรองปี -->
-                <select id="popupYearFilter" onchange="renderModalChartData()" class="appearance-none px-3 py-1.5 rounded-xl text-slate-700 bg-white border border-slate-300 font-medium focus:outline-none focus:ring-2 focus:ring-amber-400 text-xs shrink-0">
+                <select id="popupYearFilter" aria-label="กรองตามปี" data-change="renderModalChartData" class="appearance-none px-3 py-1.5 rounded-xl text-slate-700 bg-white border border-slate-300 font-medium focus:outline-none focus:ring-2 focus:ring-amber-400 text-xs shrink-0">
                     <option value="">📅 เลือกปี</option>
                 </select>
 
                 <!-- 3. ตัวกรองหน่วยงาน -->
-                <select id="popupDeptFilter" onchange="renderModalChartData()" class="appearance-none px-3 py-1.5 rounded-xl text-slate-700 bg-white border border-slate-300 font-medium focus:outline-none focus:ring-2 focus:ring-amber-400 text-xs shrink-0">
+                <select id="popupDeptFilter" aria-label="กรองตามหน่วยงาน" data-change="renderModalChartData" class="appearance-none px-3 py-1.5 rounded-xl text-slate-700 bg-white border border-slate-300 font-medium focus:outline-none focus:ring-2 focus:ring-amber-400 text-xs shrink-0">
                     <option value="">🏢 เลือกหน่วยงาน</option>
                 </select>
 
-                <button type="button" onclick="resetModalFilters()" class="hidden sm:flex px-3 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold rounded-xl transition ml-auto items-center shrink-0">
+                <button type="button" data-click="resetModalFilters" class="hidden sm:flex px-3 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold rounded-xl transition ml-auto items-center shrink-0">
                     <i class="fa-solid fa-rotate-left mr-1"></i> รีเซ็ตตัวกรอง
                 </button>
             </div>
@@ -395,45 +404,45 @@
     <!-- MODAL 1: AUTHENTICATION -->
     <div id="authModal" role="dialog" aria-modal="true" aria-labelledby="authTitle" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 hidden">
         <div class="bg-white rounded-2xl max-w-sm sm:max-w-md w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-2xl space-y-4 relative border border-slate-100">
-            <button type="button" onclick="closeAuthModal()" aria-label="ปิดหน้าต่าง" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+            <button type="button" data-click="closeAuthModal" aria-label="ปิดหน้าต่าง" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
             
             <div id="authHeader" class="text-center">
                 <h3 id="authTitle" class="text-xl font-bold text-slate-900">เข้าสู่ระบบ</h3>
                 <p id="authSubtitle" class="text-xs text-slate-500 mt-1">ใช้อีเมลสถาบัน @kmitl.ac.th เท่านั้น</p>
             </div>
 
-            <form id="authForm" onsubmit="handleAuthSubmit(event)" class="space-y-4">
+            <form id="authForm" class="space-y-4">
                 <!-- ช่องกรอก ชื่อ-นามสกุล (แสดงเฉพาะโหมด สมัครสมาชิก) -->
                 <div id="fullNameGroup" class="hidden">
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">ชื่อ-นามสกุล</label>
-                    <input type="text" id="authFullName" placeholder="สมชาย ใจดี" 
-                           oninput="this.value = this.value.replace(/[0-9]/g, '')"
+                    <label for="authFullName" class="block text-xs font-semibold text-slate-700 mb-1">ชื่อ-นามสกุล</label>
+                    <input type="text" id="authFullName" placeholder="สมชาย ใจดี" autocomplete="name" 
+                           data-input="stripDigits"
                            class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-400 focus:border-slate-400">
                 </div>
 
                 <div id="emailGroup">
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">อีเมลสถาบัน</label>
-                    <input type="email" id="authEmail" required placeholder="user@kmitl.ac.th" 
+                    <label for="authEmail" class="block text-xs font-semibold text-slate-700 mb-1">อีเมลสถาบัน</label>
+                    <input type="email" id="authEmail" required placeholder="user@kmitl.ac.th" autocomplete="username" autocapitalize="off" spellcheck="false" 
                            class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-400 focus:border-slate-400">
                 </div>
 
                 <div id="passwordGroup">
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">รหัสผ่าน</label>
+                    <label for="authPassword" class="block text-xs font-semibold text-slate-700 mb-1">รหัสผ่าน</label>
                     <div class="relative">
-                        <input type="password" id="authPassword" placeholder="••••••••" 
+                        <input type="password" id="authPassword" placeholder="••••••••" autocomplete="current-password" 
                                class="w-full px-3 py-2 pr-10 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-400 focus:border-slate-400">
-                        <button type="button" onclick="togglePasswordVisibility('authPassword', 'authPasswordIcon')" class="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600">
+                        <button type="button" data-click="togglePassword" data-target="authPassword" data-icon="authPasswordIcon" aria-label="แสดง/ซ่อนรหัสผ่าน" class="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600">
                             <i id="authPasswordIcon" class="fa-solid fa-eye"></i>
                         </button>
                     </div>
                 </div>
 
                 <div id="signupConfirmPasswordGroup" class="hidden">
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">ยืนยันรหัสผ่าน</label>
+                    <label for="signupConfirmPassword" class="block text-xs font-semibold text-slate-700 mb-1">ยืนยันรหัสผ่าน</label>
                     <div class="relative">
-                        <input type="password" id="signupConfirmPassword" placeholder="••••••••" 
+                        <input type="password" id="signupConfirmPassword" placeholder="••••••••" autocomplete="new-password" 
                                class="w-full px-3 py-2 pr-10 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-400 focus:border-slate-400">
-                        <button type="button" onclick="togglePasswordVisibility('signupConfirmPassword', 'signupConfirmPasswordIcon')" class="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600">
+                        <button type="button" data-click="togglePassword" data-target="signupConfirmPassword" data-icon="signupConfirmPasswordIcon" aria-label="แสดง/ซ่อนรหัสผ่าน" class="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600">
                             <i id="signupConfirmPasswordIcon" class="fa-solid fa-eye"></i>
                         </button>
                     </div>
@@ -441,28 +450,28 @@
 
                 <div id="resetFieldsGroup" class="hidden space-y-3">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">รหัสผ่านใหม่</label>
+                        <label for="newPassword" class="block text-xs font-semibold text-slate-700 mb-1">รหัสผ่านใหม่</label>
                         <div class="relative">
-                            <input type="password" id="newPassword" placeholder="••••••••" 
+                            <input type="password" id="newPassword" placeholder="••••••••" autocomplete="new-password" 
                                    class="w-full px-3 py-2 pr-10 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-400 focus:border-slate-400">
-                            <button type="button" onclick="togglePasswordVisibility('newPassword', 'newPasswordIcon')" class="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600">
+                            <button type="button" data-click="togglePassword" data-target="newPassword" data-icon="newPasswordIcon" aria-label="แสดง/ซ่อนรหัสผ่าน" class="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600">
                                 <i id="newPasswordIcon" class="fa-solid fa-eye"></i>
                             </button>
                         </div>
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">ยืนยันรหัสผ่านใหม่</label>
+                        <label for="confirmPassword" class="block text-xs font-semibold text-slate-700 mb-1">ยืนยันรหัสผ่านใหม่</label>
                         <div class="relative">
-                            <input type="password" id="confirmPassword" placeholder="••••••••" 
+                            <input type="password" id="confirmPassword" placeholder="••••••••" autocomplete="new-password" 
                                    class="w-full px-3 py-2 pr-10 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-400 focus:border-slate-400">
-                            <button type="button" onclick="togglePasswordVisibility('confirmPassword', 'confirmPasswordIcon')" class="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600">
+                            <button type="button" data-click="togglePassword" data-target="confirmPassword" data-icon="confirmPasswordIcon" aria-label="แสดง/ซ่อนรหัสผ่าน" class="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600">
                                 <i id="confirmPasswordIcon" class="fa-solid fa-eye"></i>
                             </button>
                         </div>
                     </div>
                 </div>
 
-                <div id="authAlert" class="hidden text-xs p-3 rounded-lg"></div>
+                <div id="authAlert" class="hidden text-xs p-3 rounded-lg" aria-live="polite"></div>
 
                 <div class="flex justify-center pt-1">
                     <button type="submit" id="authSubmitBtn" class="px-8 py-2 bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold rounded-xl text-sm transition shadow">
@@ -473,9 +482,9 @@
 
             <div id="authFooter" class="text-center text-xs pt-3 border-t border-slate-100">
                 <div id="authLinksRow" class="flex justify-center items-center space-x-3 text-slate-400">
-                    <a href="#" onclick="event.preventDefault(); switchAuthMode('signup')" class="text-slate-400 hover:text-amber-500 transition-colors font-semibold">สมัครสมาชิก</a>
+                    <a href="#" data-click="switchAuthMode" data-arg="signup" class="text-slate-400 hover:text-amber-500 transition-colors font-semibold">สมัครสมาชิก</a>
                     <span class="text-slate-300 font-normal">|</span>
-                    <a href="#" onclick="event.preventDefault(); switchAuthMode('reset')" class="text-slate-400 hover:text-amber-500 transition-colors font-semibold">ลืมรหัสผ่าน</a>
+                    <a href="#" data-click="switchAuthMode" data-arg="reset" class="text-slate-400 hover:text-amber-500 transition-colors font-semibold">ลืมรหัสผ่าน</a>
                 </div>
             </div>
         </div>
@@ -484,7 +493,7 @@
     <!-- MODAL 2: REQUEST DETAIL & FILE DOWNLOADS -->
     <div id="detailModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 hidden">
         <div class="bg-white rounded-3xl max-w-xl sm:max-w-2xl w-full max-h-[90vh] overflow-y-auto p-5 sm:p-8 shadow-2xl space-y-4 sm:space-y-5 relative border border-slate-100">
-            <button type="button" onclick="closeDetailModal()" aria-label="ปิดหน้าต่าง" class="absolute top-4 right-4 sm:top-5 sm:right-5 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-700 transition flex items-center justify-center">
+            <button type="button" data-click="closeDetailModal" aria-label="ปิดหน้าต่าง" class="absolute top-4 right-4 sm:top-5 sm:right-5 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-700 transition flex items-center justify-center">
                 <i class="fa-solid fa-xmark text-base"></i>
             </button>
 
@@ -536,7 +545,7 @@
 
             <div id="authorizedFilesSection" class="border-t border-slate-200 pt-4 sm:pt-5 space-y-3 hidden">
                 <h4 class="font-bold text-slate-800 text-xs sm:text-sm flex items-center text-emerald-600">
-                    <i class="fa-solid fa-shield-check mr-2 text-base"></i> ดาวน์โหลไฟล์งานของคุณ
+                    <i class="fa-solid fa-shield-halved mr-2 text-base"></i> ดาวน์โหลดไฟล์งานของคุณ
                 </h4>
                 <div id="modalDriveLinks" class="space-y-2"></div>
                 <div id="modalYoutubeLinks" class="space-y-2"></div>
@@ -547,21 +556,21 @@
     <!-- MODAL 3: ADMIN FORM -->
     <div id="adminModal" role="dialog" aria-modal="true" aria-labelledby="adminModalTitle" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 hidden">
         <div class="bg-white rounded-2xl max-w-2xl sm:max-w-3xl w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-2xl space-y-4 relative border border-slate-100">
-            <button type="button" onclick="closeAdminModal()" aria-label="ปิดหน้าต่าง" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+            <button type="button" data-click="closeAdminModal" aria-label="ปิดหน้าต่าง" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
 
             <h3 id="adminModalTitle" class="text-lg sm:text-xl font-bold text-slate-900">จัดการข้อมูลคำขอรับบริการ</h3>
 
-            <form id="adminForm" onsubmit="handleAdminSave(event)" class="space-y-4">
+            <form id="adminForm" class="space-y-4">
                 <input type="hidden" id="formRequestId">
 
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">ใบแจ้งขอรับบริการ</label>
+                        <label for="formWorkCode" class="block text-xs font-semibold text-slate-700 mb-1">ใบแจ้งขอรับบริการ</label>
                         <input type="text" id="formWorkCode" required placeholder="#0001" 
                                class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-slate-400">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">การให้บริการ</label>
+                        <label for="formServiceType" class="block text-xs font-semibold text-slate-700 mb-1">การให้บริการ</label>
                         <select id="formServiceType" required class="appearance-none w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-400 text-slate-700">
                             <option value="">เลือกการให้บริการ</option>
                             <option value="สื่อดิจิตอล">สื่อดิจิตอล</option>
@@ -570,7 +579,7 @@
                         </select>
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">เลือกวันเดือนปี</label>
+                        <label for="formRequestDate" class="block text-xs font-semibold text-slate-700 mb-1">เลือกวันเดือนปี</label>
                         <input type="date" id="formRequestDate" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-400 text-slate-700">
                     </div>
                 </div>
@@ -578,30 +587,30 @@
                 <div class="space-y-2">
                     <div class="flex justify-between items-center">
                         <label class="block text-xs font-semibold text-slate-700">ชื่อผู้รับบริการ/อีเมล</label>
-                        <button type="button" onclick="addRecipientRow()" class="text-xs text-brand-accent font-semibold">+ เพิ่มผู้รับบริการ</button>
+                        <button type="button" data-click="addRecipientRow" class="text-xs text-brand-accent font-semibold">+ เพิ่มผู้รับบริการ</button>
                     </div>
                     <div id="recipientsList" class="space-y-2"></div>
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">หน่วยงาน</label>
-                        <input type="text" id="formDepartmentId" list="departmentDatalist" required placeholder="ระบุชื่อหน่วยงาน..." class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-400">
+                        <label for="formDepartmentId" class="block text-xs font-semibold text-slate-700 mb-1">หน่วยงาน</label>
+                        <input type="text" id="formDepartmentId" list="departmentDatalist" required autocomplete="off" placeholder="ระบุชื่อหน่วยงาน..." class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-400">
                         <datalist id="departmentDatalist"></datalist>
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">สถานที่</label>
+                        <label for="formLocation" class="block text-xs font-semibold text-slate-700 mb-1">สถานที่</label>
                         <input type="text" id="formLocation" placeholder="อาคาร/สถานที่ขอรับบริการ..." class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-400">
                     </div>
                 </div>
 
                 <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">เรื่อง</label>
+                    <label for="formTitle" class="block text-xs font-semibold text-slate-700 mb-1">เรื่อง</label>
                     <input type="text" id="formTitle" required placeholder="ถ่ายทำสื่อการสอน..." class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-400">
                 </div>
 
                 <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">รายละเอียดงาน</label>
+                    <label for="formDescription" class="block text-xs font-semibold text-slate-700 mb-1">รายละเอียดงาน</label>
                     <textarea id="formDescription" rows="3" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-400"></textarea>
                 </div>
 
@@ -629,7 +638,7 @@
                 <div class="space-y-2">
                     <div class="flex justify-between items-center">
                         <label class="block text-xs font-semibold text-slate-700">ลิงก์ Google Drive</label>
-                        <button type="button" onclick="addDriveRow()" class="text-xs text-brand-accent font-semibold">+ Google Drive</button>
+                        <button type="button" data-click="addDriveRow" class="text-xs text-brand-accent font-semibold">+ Google Drive</button>
                     </div>
                     <div id="driveLinksList" class="space-y-2"></div>
                 </div>
@@ -637,13 +646,13 @@
                 <div class="space-y-2">
                     <div class="flex justify-between items-center">
                         <label class="block text-xs font-semibold text-slate-700">ลิงก์ YouTube</label>
-                        <button type="button" onclick="addYoutubeRow()" class="text-xs text-brand-accent font-semibold">+ YouTube</button>
+                        <button type="button" data-click="addYoutubeRow" class="text-xs text-brand-accent font-semibold">+ YouTube</button>
                     </div>
                     <div id="youtubeLinksList" class="space-y-2"></div>
                 </div>
 
                 <div class="flex justify-end space-x-2 pt-4 border-t border-slate-200">
-                    <button type="button" onclick="closeAdminModal()" class="px-4 py-2 border border-slate-300 rounded-lg text-sm text-slate-600">ยกเลิก</button>
+                    <button type="button" data-click="closeAdminModal" class="px-4 py-2 border border-slate-300 rounded-lg text-sm text-slate-600">ยกเลิก</button>
                     <button type="submit" id="adminSaveBtn" class="px-4 py-2 bg-brand-accent hover:bg-orange-700 text-white rounded-lg text-sm font-medium shadow">บันทึกข้อมูล</button>
                 </div>
             </form>
@@ -663,7 +672,8 @@
                 .replace(/'/g, '&#39;');
         }
 
-        function sanitizeURL(url, allowedType = 'any') {
+        // requireHttps = true ใช้ตอนบันทึกข้อมูล (บังคับ https) / การแสดงผลลิงก์เดิมยังรองรับ http เพื่อไม่ให้ลิงก์เก่าเสีย
+        function sanitizeURL(url, allowedType = 'any', requireHttps = false) {
             if (!url) return '#';
             const trimmed = String(url).trim();
             if (!/^(https?:\/\/)/i.test(trimmed)) return '#';
@@ -671,6 +681,7 @@
             try {
                 const parsed = new URL(trimmed);
                 if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return '#';
+                if (requireHttps && parsed.protocol !== 'https:') return '#';
 
                 const host = parsed.hostname.toLowerCase();
                 if (allowedType === 'drive') {
@@ -687,7 +698,135 @@
         }
 
         function isValidServiceLink(url, allowedType) {
-            return sanitizeURL(url, allowedType) !== '#';
+            return sanitizeURL(url, allowedType, true) !== '#';
+        }
+
+        // รูปแบบอีเมลสถาบันแบบเข้มงวด (ไม่อนุญาตอักขระ wildcard เช่น % หรือ * ที่ใช้ข้ามการตรวจสอบ .ilike() ได้)
+        const STRICT_KMITL_EMAIL_REGEX = /^[a-z0-9._+-]+@kmitl\.ac\.th$/;
+
+        function isStrictKmitlEmail(email) {
+            return STRICT_KMITL_EMAIL_REGEX.test(String(email || '').trim().toLowerCase());
+        }
+
+        // Escape อักขระพิเศษของ LIKE/ILIKE เพื่อให้เป็นการเทียบค่าตรงตัว (ไม่สนตัวพิมพ์เล็ก/ใหญ่)
+        function escapeLikePattern(value) {
+            return String(value).replace(/[\\%_]/g, ch => '\\' + ch);
+        }
+
+        function chunkArray(arr, size) {
+            const out = [];
+            for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));
+            return out;
+        }
+
+        // รองรับการกด Enter / Space บนองค์ประกอบที่ทำหน้าที่เป็นปุ่ม (การ์ดสถิติ, โลโก้)
+        function handleKeyActivate(event, el) {
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                el.click();
+            }
+        }
+
+        // --- EVENT DISPATCHER (แทน inline onclick/onchange/oninput ทั้งหมด เพื่อให้ CSP ไม่ต้องใช้ 'unsafe-inline') ---
+        // เรียกได้เฉพาะคำสั่งที่ลงทะเบียนไว้ในตารางนี้เท่านั้น (whitelist)
+        const CLICK_ACTIONS = {
+            closeGlobalAlert: () => closeGlobalAlert(),
+            confirmCancel: () => closeConfirmModal(false),
+            confirmAccept: () => closeConfirmModal(true),
+            switchNavTab: (el) => switchNavTab(el.dataset.arg),
+            openAuthModal: (el) => openAuthModal(el.dataset.arg),
+            signOut: () => handleSignOut(),
+            filterByCardStatus: (el) => filterByCardStatus(el.dataset.arg || ''),
+            toggleStatsChartModal: () => toggleStatsChartModal(),
+            openCreateModal: () => openCreateModal(),
+            resetChartFilters: () => resetChartFilters(),
+            showSection: (el) => showSection(el.dataset.arg),
+            openChartModal: (el) => openChartModal(el.dataset.arg),
+            closeChartModal: () => closeChartModal(),
+            resetModalFilters: () => resetModalFilters(),
+            closeAuthModal: () => closeAuthModal(),
+            togglePassword: (el) => togglePasswordVisibility(el.dataset.target, el.dataset.icon),
+            switchAuthMode: (el) => switchAuthMode(el.dataset.arg),
+            closeDetailModal: () => closeDetailModal(),
+            closeAdminModal: () => closeAdminModal(),
+            addRecipientRow: () => addRecipientRow(),
+            addDriveRow: () => addDriveRow(),
+            addYoutubeRow: () => addYoutubeRow(),
+            removeParentRow: (el) => { if (el.parentElement) el.parentElement.remove(); }
+        };
+
+        const CHANGE_ACTIONS = {
+            filterRequests: () => filterRequests(true),
+            updateDashboardStats: () => updateDashboardStats(),
+            renderModalChartData: () => renderModalChartData()
+        };
+
+        const INPUT_ACTIONS = {
+            searchRequests: () => debouncedFilterRequests(),
+            stripDigits: (el) => {
+                const cleaned = el.value.replace(/[0-9]/g, '');
+                if (cleaned !== el.value) el.value = cleaned;
+            }
+        };
+
+        function bindStaticEventHandlers() {
+            document.addEventListener('click', (e) => {
+                const el = e.target.closest('[data-click]');
+                if (!el) return;
+                const action = CLICK_ACTIONS[el.dataset.click];
+                if (!action) return;
+                if (el.tagName === 'A') e.preventDefault();
+                action(el, e);
+            });
+
+            document.addEventListener('change', (e) => {
+                const el = e.target.closest('[data-change]');
+                if (!el) return;
+                const action = CHANGE_ACTIONS[el.dataset.change];
+                if (action) action(el, e);
+            });
+
+            document.addEventListener('input', (e) => {
+                const el = e.target.closest('[data-input]');
+                if (!el) return;
+                const action = INPUT_ACTIONS[el.dataset.input];
+                if (action) action(el, e);
+            });
+
+            document.addEventListener('keydown', (e) => {
+                const el = e.target.closest('[data-keyactivate]');
+                if (el && el === e.target) handleKeyActivate(e, el);
+            });
+
+            document.getElementById('authForm').addEventListener('submit', handleAuthSubmit);
+            document.getElementById('adminForm').addEventListener('submit', handleAdminSave);
+
+            // โลโก้สำรอง (แทน onerror แบบ inline) รองรับกรณีโหลดล้มเหลวไปก่อนที่สคริปต์จะทำงาน
+            const logo = document.getElementById('brandLogo');
+            if (logo) {
+                const fallbackLogo = 'https://raw.githubusercontent.com/textbook-TH/EvalTrack/main/logo.png';
+                const useFallback = () => {
+                    if (logo.dataset.fallbackApplied) return;
+                    logo.dataset.fallbackApplied = '1';
+                    logo.src = fallbackLogo;
+                };
+                logo.addEventListener('error', useFallback);
+                if (logo.complete && logo.naturalWidth === 0 && logo.getAttribute('src')) useFallback();
+            }
+
+            // ล็อกการเลื่อนพื้นหลังขณะมีป๊อปอัปเปิดอยู่
+            const updateBodyScrollLock = () => {
+                const anyOpen = MODAL_IDS.some(id => {
+                    const m = document.getElementById(id);
+                    return m && !m.classList.contains('hidden');
+                });
+                document.body.classList.toggle('overflow-hidden', anyOpen);
+            };
+            const modalObserver = new MutationObserver(updateBodyScrollLock);
+            MODAL_IDS.forEach(id => {
+                const m = document.getElementById(id);
+                if (m) modalObserver.observe(m, { attributes: true, attributeFilter: ['class'] });
+            });
         }
 
         function normalizeWhitespace(str) {
@@ -707,12 +846,19 @@
         const SUPABASE_ANON_KEY = "sb_publishable_myZ5ASl47F8P4xigTF4Wrg_CpCz_BPh";
         
         const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-        window.supabaseClient = supabaseClient;
 
         // --- APPLICATION STATE ---
         let currentUser = null;
         let isAdmin = false;
-        let lastAuthUserId = null;
+        let lastAuthUserId = undefined; // undefined = ยังไม่เคยตรวจ session (ต่างจาก null = ไม่ได้เข้าสู่ระบบ)
+        let authSeq = 0;                // เลขรุ่นของสถานะผู้ใช้ ใช้ทิ้งผลลัพธ์เก่าที่ค้างอยู่
+        let authTransitionPromise = null;
+        let fetchRequestsPromise = null;
+        let fetchRequestsQueued = false;
+        let recoveryCompleted = false;
+        let detailLoadSeq = 0;
+        let editLoadSeq = 0;
+        const modalFocusStack = [];
         let activeTab = 'home';
         let allRequests = [];
         let filteredRequests = [];
@@ -724,9 +870,10 @@
         let selectedStatusFilter = '';
         let isFetchingRequests = false;
         let confirmResolveCallback = null;
-        let lastFocusedElementBeforeModal = null;
 
         const TOP_DEPT_LIMIT = 8;
+        // ความยาวรหัสผ่านขั้นต่ำสำหรับ "รหัสผ่านใหม่" (สมัครสมาชิก / ตั้งรหัสใหม่) — การเข้าสู่ระบบด้วยรหัสเดิมไม่ได้รับผลกระทบ
+        const MIN_NEW_PASSWORD_LENGTH = 8;
 
         const debouncedFilterRequests = debounce(() => filterRequests(true), 250);
 
@@ -782,62 +929,114 @@
             }
         });
 
+        // --- FOCUS STACK (รองรับป๊อปอัปซ้อนกัน คืนโฟกัสได้ถูกตำแหน่ง) ---
+        function rememberFocusFor(modalId) {
+            const modal = document.getElementById(modalId);
+            if (modal && modal.classList.contains('hidden')) {
+                modalFocusStack.push(document.activeElement);
+            }
+        }
+
+        function hideModalAndRestoreFocus(modalId) {
+            const modal = document.getElementById(modalId);
+            if (!modal) return;
+            const wasOpen = !modal.classList.contains('hidden');
+            modal.classList.add('hidden');
+            if (!wasOpen) return;
+            const el = modalFocusStack.pop();
+            if (el && typeof el.focus === 'function' && document.contains(el)) {
+                el.focus();
+            }
+        }
+
+        function clearAuthHashFromUrl() {
+            if (window.location.hash) {
+                window.history.replaceState(null, '', window.location.pathname + window.location.search);
+            }
+        }
+
+        // ผูก event ทันที (สคริปต์อยู่ท้าย body จึงมี element ครบแล้ว) ผู้ใช้กดปุ่มได้ทันทีที่หน้าแสดง
+        bindStaticEventHandlers();
+
         // --- INITIALIZATION ---
         document.addEventListener('DOMContentLoaded', async () => {
             initCharts();
 
+            const tableBody = document.getElementById('adminTableBody');
+            tableBody.addEventListener('click', handleTableBodyClick);
+            tableBody.addEventListener('keydown', handleTableBodyKeydown);
+
+            // เปิดโหมดตั้งรหัสผ่านใหม่เฉพาะลิงก์รีเซ็ตรหัสผ่านเท่านั้น (ลิงก์ยืนยันอีเมลตอนสมัครก็มี access_token จึงห้ามใช้เป็นเงื่อนไข)
             const hash = window.location.hash;
-            if (hash && (hash.includes('type=recovery') || hash.includes('access_token='))) {
+            if (hash && hash.includes('type=recovery')) {
                 isPasswordRecoveryMode = true;
+                recoveryCompleted = false;
                 openAuthModal('update_password');
             }
 
-            await checkAuthSession();
-            await Promise.all([fetchDepartments(), fetchRequests()]);
-
-            // เลื่อนการเรียก Supabase ออกนอกคิวเหตุการณ์ของ onAuthStateChange และตอบสนองเฉพาะเมื่อผู้ใช้เปลี่ยนจริง
+            // จุดเดียวที่รับการเปลี่ยนสถานะผู้ใช้ -> applyAuthUser() จะกันการโหลดซ้ำเอง
             supabaseClient.auth.onAuthStateChange((event, session) => {
                 if (event === 'PASSWORD_RECOVERY') {
                     setTimeout(() => {
                         isPasswordRecoveryMode = true;
+                        recoveryCompleted = false;
                         openAuthModal('update_password');
                     }, 0);
-                    return;
                 }
+
+                // INITIAL_SESSION จัดการโดย checkAuthSession() แล้ว
+                if (event === 'INITIAL_SESSION') return;
 
                 const nextUser = session?.user || null;
-                const nextUserId = nextUser ? nextUser.id : null;
-
-                // ข้าม event ซ้ำ เช่น TOKEN_REFRESHED หรือ INITIAL_SESSION ที่ผู้ใช้ไม่เปลี่ยนแปลง
-                if (nextUserId === lastAuthUserId) {
-                    return;
-                }
-
-                lastAuthUserId = nextUserId;
-
-                setTimeout(async () => {
-                    try {
-                        if (nextUser) {
-                            currentUser = nextUser;
-                            isAdmin = await checkUserIsAdmin(currentUser);
-                        } else {
-                            currentUser = null;
-                            isAdmin = false;
-                            allRequests = [];
-                        }
-                        updateUserUI(true);
-                        await fetchRequests();
-                    } catch (err) {
-                        console.error('Auth state transition error:', err);
-                    }
+                // เลื่อนการเรียก Supabase ออกนอก callback ของ onAuthStateChange (ป้องกัน deadlock)
+                setTimeout(() => {
+                    applyAuthUser(nextUser).catch(err => console.error('Auth state transition error:', err));
                 }, 0);
             });
+
+            // โหลดหน่วยงานพร้อมกับตรวจ session + โหลดรายการคำขอ (ครั้งเดียว)
+            await Promise.all([fetchDepartments(), checkAuthSession()]);
         });
+
+        // ปรับสถานะผู้ใช้ + ตรวจสิทธิ์ + โหลดข้อมูล "ครั้งเดียวต่อการเปลี่ยนผู้ใช้"
+        // ถูกเรียกได้จากหลายที่ (โหลดหน้า / login / logout / onAuthStateChange) แต่จะไม่ดึงข้อมูลซ้ำ
+        function applyAuthUser(user) {
+            const nextUserId = user ? user.id : null;
+
+            if (nextUserId === lastAuthUserId) {
+                if (user) currentUser = user;
+                return authTransitionPromise || Promise.resolve();
+            }
+
+            lastAuthUserId = nextUserId;
+            const seq = ++authSeq;
+
+            const run = (async () => {
+                let nextIsAdmin = false;
+                if (user) {
+                    nextIsAdmin = await checkUserIsAdmin(user);
+                }
+                if (seq !== authSeq) return; // มีการเปลี่ยนผู้ใช้ใหม่ระหว่างรอ -> ทิ้งผลลัพธ์นี้
+
+                currentUser = user;
+                isAdmin = nextIsAdmin;
+                allRequests = [];
+                filteredRequests = [];
+                updateUserUI(true);
+                await fetchRequests();
+            })();
+
+            authTransitionPromise = run;
+            run.catch(() => {}).finally(() => {
+                if (authTransitionPromise === run) authTransitionPromise = null;
+            });
+            return run;
+        }
 
         // ตรวจสอบสิทธิ์ Admin จาก app_metadata และตาราง profiles เท่านั้น (ไม่เชื่อ user_metadata)
         async function checkUserIsAdmin(user) {
             if (!user) return false;
-            
+
             if (user.app_metadata?.role === 'admin') {
                 return true;
             }
@@ -852,6 +1051,11 @@
                 if (!error && data) {
                     return data.role === 'admin';
                 }
+
+                if (!error && !data) {
+                    // ผู้ใช้ที่สมัครแบบต้องยืนยันอีเมลจะยังไม่มีโปรไฟล์ -> สร้างให้ครั้งแรกที่เข้าสู่ระบบ (ไม่ทับข้อมูลเดิม)
+                    await ensureUserProfile(user);
+                }
             } catch (err) {
                 console.error("Error checking profile role:", err);
             }
@@ -859,8 +1063,23 @@
             return false;
         }
 
+        async function ensureUserProfile(user, fullNameOverride) {
+            if (!user || !user.email) return;
+            const fullName = normalizeWhitespace(fullNameOverride || user.user_metadata?.full_name || '');
+            const { error } = await supabaseClient.from('profiles').upsert({
+                id: user.id,
+                email: user.email.trim().toLowerCase(),
+                full_name: fullName,
+                role: 'user'
+            }, { onConflict: 'id', ignoreDuplicates: true });
+            if (error) {
+                console.error('Ensure profile error:', error);
+            }
+            return error || null;
+        }
+
         function showGlobalAlert(title, message, type = 'info') {
-            lastFocusedElementBeforeModal = document.activeElement;
+            rememberFocusFor('globalAlertModal');
             const modal = document.getElementById('globalAlertModal');
             const titleEl = document.getElementById('globalAlertTitle');
             const msgEl = document.getElementById('globalAlertMessage');
@@ -883,14 +1102,17 @@
         }
 
         function closeGlobalAlert() {
-            document.getElementById('globalAlertModal').classList.add('hidden');
-            if (lastFocusedElementBeforeModal && typeof lastFocusedElementBeforeModal.focus === 'function') {
-                lastFocusedElementBeforeModal.focus();
-            }
+            hideModalAndRestoreFocus('globalAlertModal');
         }
 
         function openConfirmDialog(message, title = 'ยืนยันการลบข้อมูล') {
-            lastFocusedElementBeforeModal = document.activeElement;
+            // ถ้ามีกล่องยืนยันค้างอยู่ ให้ถือว่ายกเลิกรายการเดิมก่อน
+            if (confirmResolveCallback) {
+                const prev = confirmResolveCallback;
+                confirmResolveCallback = null;
+                prev(false);
+            }
+            rememberFocusFor('confirmModal');
             const modal = document.getElementById('confirmModal');
             document.getElementById('confirmModalTitle').textContent = title;
             document.getElementById('confirmModalMessage').textContent = message;
@@ -909,14 +1131,11 @@
         }
 
         function closeConfirmModal(confirmed) {
-            document.getElementById('confirmModal').classList.add('hidden');
+            hideModalAndRestoreFocus('confirmModal');
             if (confirmResolveCallback) {
                 const cb = confirmResolveCallback;
                 confirmResolveCallback = null;
                 cb(confirmed);
-            }
-            if (lastFocusedElementBeforeModal && typeof lastFocusedElementBeforeModal.focus === 'function') {
-                lastFocusedElementBeforeModal.focus();
             }
         }
 
@@ -935,24 +1154,16 @@
         }
 
         async function checkAuthSession() {
+            let sessionUser = null;
             try {
                 const { data: { session } } = await supabaseClient.auth.getSession();
-                if (session && session.user) {
-                    currentUser = session.user;
-                    lastAuthUserId = session.user.id;
-                    isAdmin = await checkUserIsAdmin(currentUser);
-                } else {
-                    currentUser = null;
-                    lastAuthUserId = null;
-                    isAdmin = false;
-                }
+                sessionUser = session?.user || null;
             } catch (err) {
                 console.error('Session check error:', err);
-                currentUser = null;
-                lastAuthUserId = null;
-                isAdmin = false;
+                sessionUser = null;
             }
-            updateUserUI(false);
+            // ตรวจสิทธิ์ + อัปเดต UI + ดึงข้อมูล ครั้งเดียว
+            await applyAuthUser(sessionUser);
         }
 
         function updateUserUI(shouldResetPage = false) {
@@ -994,6 +1205,7 @@
 
             updateCapsuleStyle();
             filterRequests(shouldResetPage);
+            updateTopStats();
         }
 
         function switchNavTab(tab) {
@@ -1077,7 +1289,11 @@
                         datalistHtml.push(`<option value="${escapeHTML(d.department_name)}"></option>`);
                     });
 
+                    const prevDept = filterSelect.value;
                     filterSelect.innerHTML = optionsHtml.join('');
+                    if (prevDept && data.some(d => String(d.id) === prevDept)) {
+                        filterSelect.value = prevDept;
+                    }
                     if (deptDatalist) {
                         deptDatalist.innerHTML = datalistHtml.join('');
                     }
@@ -1089,29 +1305,12 @@
             }
         }
 
-        // ดึงข้อมูลแบบแบ่งช่วงด้วย range() เพื่อไม่ชนขีดจำกัด 1,000 แถว, ระบุเฉพาะคอลัมน์ที่ใช้ และปกป้องการมองเห็น @kmitl.ac.th
-        async function fetchRequests() {
-            if (isFetchingRequests) return;
-            isFetchingRequests = true;
+        // --- การดึงข้อมูลคำขอ (คอลัมน์และตารางเหมือนเดิมทุกประการ) ---
+        const REQUEST_RECIPIENT_COLUMNS_ADMIN = 'request_recipients(id, request_id, full_name, email)';
+        const REQUEST_RECIPIENT_COLUMNS_PUBLIC = 'request_recipients(id, request_id, full_name)';
 
-            const tableBody = document.getElementById('adminTableBody');
-            if (tableBody && allRequests.length === 0) {
-                tableBody.innerHTML = `
-                    <tr>
-                        <td colspan="5" class="text-center py-12 text-slate-400">
-                            <i class="fa-solid fa-spinner fa-spin text-3xl mb-2 text-amber-500"></i>
-                            <div class="text-xs font-semibold text-slate-500">กำลังดึงข้อมูล...</div>
-                        </td>
-                    </tr>`;
-            }
-
-            try {
-                // เลือกคอลัมน์เฉพาะที่จำเป็น และดึง email เฉพาะเมื่อมีการเข้าสู่ระบบเพื่อป้องกันการเปิดเผย @kmitl.ac.th ต่อบุคคลทั่วไป
-                const recipientColumns = currentUser
-                    ? 'request_recipients(id, request_id, full_name, email)'
-                    : 'request_recipients(id, request_id, full_name)';
-
-                const selectQuery = `
+        function buildRequestSelectQuery(recipientColumns) {
+            return `
                     id,
                     work_code,
                     service_type,
@@ -1128,49 +1327,144 @@
                     departments(id, department_name),
                     ${recipientColumns}
                 `;
+        }
 
-                const chunkSize = 1000;
-                let from = 0;
-                let fetchedAll = [];
-                let hasMore = true;
+        // ดึงทุกแถวแบบแบ่งช่วงด้วย range() เพื่อไม่ชนขีดจำกัด 1,000 แถว (ใช้กับ บุคคลทั่วไป และ เจ้าหน้าที่)
+        async function fetchAllRequestRows(selectQuery) {
+            const chunkSize = 1000;
+            let from = 0;
+            let fetchedAll = [];
+            let hasMore = true;
 
-                while (hasMore) {
-                    const to = from + chunkSize - 1;
-                    const { data, error } = await supabaseClient
-                        .from('service_requests')
-                        .select(selectQuery)
-                        .order('work_code', { ascending: false })
-                        .range(from, to);
+            while (hasMore) {
+                const to = from + chunkSize - 1;
+                const { data, error } = await supabaseClient
+                    .from('service_requests')
+                    .select(selectQuery)
+                    .order('work_code', { ascending: false })
+                    .range(from, to);
 
-                    if (error) {
-                        throw error;
-                    }
+                if (error) throw error;
 
-                    if (data && data.length > 0) {
-                        fetchedAll = fetchedAll.concat(data);
-                        if (data.length < chunkSize) {
-                            hasMore = false;
-                        } else {
-                            from += chunkSize;
-                        }
-                    } else {
+                if (data && data.length > 0) {
+                    fetchedAll = fetchedAll.concat(data);
+                    if (data.length < chunkSize) {
                         hasMore = false;
+                    } else {
+                        from += chunkSize;
                     }
+                } else {
+                    hasMore = false;
+                }
+            }
+            return fetchedAll;
+        }
+
+        // ผู้ขอใช้บริการ: ดึงเฉพาะงานของตนเองจากฝั่งเซิร์ฟเวอร์ และไม่ดึงอีเมล @kmitl.ac.th ของบุคคลอื่นมาที่เบราว์เซอร์
+        async function fetchOwnRequestRows(user) {
+            const myEmail = (user?.email || '').trim().toLowerCase();
+            if (!isStrictKmitlEmail(myEmail)) return [];
+
+            const { data: ownRecipients, error: ownErr } = await supabaseClient
+                .from('request_recipients')
+                .select('request_id, email')
+                .ilike('email', escapeLikePattern(myEmail));
+
+            if (ownErr) throw ownErr;
+
+            const ownIds = Array.from(new Set(
+                (ownRecipients || [])
+                    .filter(r => r.email && r.email.trim().toLowerCase() === myEmail)
+                    .map(r => r.request_id)
+                    .filter(id => id !== null && id !== undefined)
+            ));
+
+            if (ownIds.length === 0) return [];
+
+            const selectQuery = buildRequestSelectQuery(REQUEST_RECIPIENT_COLUMNS_PUBLIC);
+            const results = await Promise.all(chunkArray(ownIds, 100).map(async idsChunk => {
+                const { data, error } = await supabaseClient
+                    .from('service_requests')
+                    .select(selectQuery)
+                    .in('id', idsChunk)
+                    .order('work_code', { ascending: false });
+                if (error) throw error;
+                return data || [];
+            }));
+
+            return results.flat();
+        }
+
+        // ตัวกลางกันการดึงซ้ำ: ถ้ามีการเรียกซ้อนระหว่างกำลังโหลด จะรอและดึงใหม่ "อีกครั้งเดียว" ด้วยสิทธิ์ล่าสุด
+        async function fetchRequests() {
+            if (fetchRequestsPromise) {
+                fetchRequestsQueued = true;
+                return fetchRequestsPromise;
+            }
+
+            isFetchingRequests = true;
+            fetchRequestsPromise = (async () => {
+                do {
+                    fetchRequestsQueued = false;
+                    await fetchRequestsOnce();
+                } while (fetchRequestsQueued);
+            })();
+
+            try {
+                await fetchRequestsPromise;
+            } finally {
+                fetchRequestsPromise = null;
+                isFetchingRequests = false;
+            }
+        }
+
+        async function fetchRequestsOnce() {
+            const seqAtStart = authSeq;
+            const userAtStart = currentUser;
+            const adminAtStart = isAdmin;
+
+            const tableBody = document.getElementById('adminTableBody');
+            if (tableBody && allRequests.length === 0) {
+                tableBody.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="text-center py-12 text-slate-400">
+                            <i class="fa-solid fa-spinner fa-spin text-3xl mb-2 text-amber-500"></i>
+                            <div class="text-xs font-semibold text-slate-500">กำลังดึงข้อมูล...</div>
+                        </td>
+                    </tr>`;
+            }
+
+            try {
+                const isOwnMode = Boolean(userAtStart && !adminAtStart);
+                let fetchedAll;
+
+                if (isOwnMode) {
+                    fetchedAll = await fetchOwnRequestRows(userAtStart);
+                } else {
+                    // ดึง email เฉพาะเจ้าหน้าที่ (Admin) เท่านั้น บุคคลทั่วไปไม่ได้รับคอลัมน์ email เลย
+                    const recipientColumns = (userAtStart && adminAtStart)
+                        ? REQUEST_RECIPIENT_COLUMNS_ADMIN
+                        : REQUEST_RECIPIENT_COLUMNS_PUBLIC;
+                    fetchedAll = await fetchAllRequestRows(buildRequestSelectQuery(recipientColumns));
                 }
 
-                const loggedInEmailLower = currentUser && currentUser.email
-                    ? currentUser.email.trim().toLowerCase()
+                // ผู้ใช้เปลี่ยนระหว่างโหลด -> ทิ้งผลลัพธ์นี้ (จะมีการดึงใหม่ตามสิทธิ์ล่าสุดอยู่แล้ว)
+                if (seqAtStart !== authSeq) return;
+
+                const loggedInEmailLower = userAtStart && userAtStart.email
+                    ? userAtStart.email.trim().toLowerCase()
                     : '';
 
-                // ป้องกันการมองเห็น @kmitl.ac.th ในหน่วยความจำเบราว์เซอร์สำหรับผู้ใช้งานทั่วไป
                 const sanitizedRows = fetchedAll.map(req => {
                     const recipients = Array.isArray(req.request_recipients) ? req.request_recipients : [];
-                    const isOwner = Boolean(
-                        loggedInEmailLower &&
-                        recipients.some(r => r.email && r.email.trim().toLowerCase() === loggedInEmailLower)
-                    );
+                    const isOwner = isOwnMode
+                        ? true
+                        : Boolean(
+                            loggedInEmailLower &&
+                            recipients.some(r => r.email && r.email.trim().toLowerCase() === loggedInEmailLower)
+                        );
 
-                    const cleanRecipients = isAdmin
+                    const cleanRecipients = adminAtStart
                         ? recipients
                         : recipients.map(r => ({
                             id: r.id,
@@ -1178,10 +1472,17 @@
                             full_name: r.full_name || ''
                         }));
 
+                    // คำนวณสถานะ/ปี/เดือน ล่วงหน้าครั้งเดียว ลดการคำนวณซ้ำตอนกรองและวาดกราฟ
+                    const createdDate = req.created_at ? new Date(req.created_at) : null;
+                    const hasValidDate = Boolean(createdDate && !isNaN(createdDate.getTime()));
+
                     return {
                         ...req,
                         _isOwner: isOwner,
-                        request_recipients: cleanRecipients
+                        request_recipients: cleanRecipients,
+                        _status: getStatusBadge(req).status,
+                        _year: hasValidDate ? String(createdDate.getFullYear()) : '',
+                        _month: hasValidDate ? createdDate.getMonth() : -1
                     };
                 });
 
@@ -1194,14 +1495,16 @@
                 populateYearFilter();
                 populateChartYearFilter();
                 filterRequests(false);
+                updateTopStats();
                 updateDashboardStats();
             } catch (err) {
+                if (seqAtStart !== authSeq) return;
                 console.error("Fetch Request Error:", err);
                 if (tableBody) {
-                    tableBody.innerHTML = `<tr><td colspan="5" class="text-center py-8 text-rose-500 font-bold">ไม่สามารถดึงข้อมูลได้: ${escapeHTML(err.message)}<br><span class="text-xs font-normal text-slate-500">โปรดตรวจสอบการตั้งค่า RLS ใน Supabase</span></td></tr>`;
+                    // ไม่เปิดเผยรายละเอียดระบบหลังบ้านต่อบุคคลทั่วไป (แสดงรายละเอียดเฉพาะเจ้าหน้าที่)
+                    const detail = adminAtStart ? escapeHTML(err.message || '') : 'กรุณาลองใหม่อีกครั้งภายหลัง';
+                    tableBody.innerHTML = `<tr><td colspan="5" class="text-center py-8 text-rose-500 font-bold">ไม่สามารถดึงข้อมูลได้<br><span class="text-xs font-normal text-slate-500">${detail}</span></td></tr>`;
                 }
-            } finally {
-                isFetchingRequests = false;
             }
         }
 
@@ -1212,24 +1515,53 @@
             return allRequests;
         }
 
+        function getReqStatus(req) {
+            return req._status || getStatusBadge(req).status;
+        }
+
+        function getReqYear(req) {
+            if (req._year !== undefined) return req._year;
+            if (!req.created_at) return '';
+            const d = new Date(req.created_at);
+            return isNaN(d.getTime()) ? '' : String(d.getFullYear());
+        }
+
+        function getReqMonth(req) {
+            if (req._month !== undefined) return req._month;
+            if (!req.created_at) return -1;
+            const d = new Date(req.created_at);
+            return isNaN(d.getTime()) ? -1 : d.getMonth();
+        }
+
+        function buildYearOptionsHtml(requestsList) {
+            const years = new Set();
+            requestsList.forEach(req => {
+                const y = getReqYear(req);
+                if (y) years.add(Number(y));
+            });
+            const sortedYears = Array.from(years).sort((a, b) => b - a);
+            return {
+                values: sortedYears.map(String),
+                html: ['<option value="">📅 เลือกปี</option>']
+                    .concat(sortedYears.map(y => `<option value="${escapeHTML(y)}">${escapeHTML(y + 543)}</option>`))
+                    .join('')
+            };
+        }
+
+        function setSelectOptionsKeepingValue(selectEl, html, allowedValues) {
+            if (!selectEl) return;
+            const prev = selectEl.value;
+            selectEl.innerHTML = html;
+            if (prev && allowedValues.includes(prev)) {
+                selectEl.value = prev;
+            }
+        }
+
+        // ใช้ข้อมูลที่ผู้ใช้มีสิทธิ์เห็นเท่านั้น และคงค่าปีที่เลือกไว้หลังโหลดข้อมูลใหม่
         function populateYearFilter() {
             const yearSelect = document.getElementById('yearFilter');
-            const years = new Set();
-
-            allRequests.forEach(req => {
-                if (req.created_at) {
-                    const yearAD = new Date(req.created_at).getFullYear();
-                    if (!isNaN(yearAD)) years.add(yearAD);
-                }
-            });
-
-            const sortedYears = Array.from(years).sort((a, b) => b - a);
-            const optionsHtml = ['<option value="">📅 เลือกปี</option>'];
-            sortedYears.forEach(y => {
-                const yearBE = y + 543;
-                optionsHtml.push(`<option value="${escapeHTML(y)}">${escapeHTML(yearBE)}</option>`);
-            });
-            yearSelect.innerHTML = optionsHtml.join('');
+            const { values, html } = buildYearOptionsHtml(getAuthorizedRequests());
+            setSelectOptionsKeepingValue(yearSelect, html, values);
         }
 
         function filterByCardStatus(status) {
@@ -1250,11 +1582,8 @@
             const authorizedRequests = getAuthorizedRequests();
 
             filteredRequests = authorizedRequests.filter(req => {
-                if (selectedStatusFilter) {
-                    const reqStatus = getStatusBadge(req).status;
-                    if (reqStatus !== selectedStatusFilter) {
-                        return false;
-                    }
+                if (selectedStatusFilter && getReqStatus(req) !== selectedStatusFilter) {
+                    return false;
                 }
 
                 const recipientNames = req.request_recipients && Array.isArray(req.request_recipients)
@@ -1273,12 +1602,7 @@
 
                 const matchService = !serviceType || (req.service_type || 'สื่อดิจิตอล') === serviceType;
                 const matchDept = !deptId || String(req.department_id) === String(deptId);
-                
-                let matchYear = true;
-                if (selectedYear && req.created_at) {
-                    const reqYear = new Date(req.created_at).getFullYear().toString();
-                    matchYear = reqYear === selectedYear;
-                }
+                const matchYear = !selectedYear || getReqYear(req) === selectedYear;
 
                 return matchSearch && matchService && matchDept && matchYear;
             });
@@ -1291,15 +1615,15 @@
             }
 
             renderGrid();
-            updateTopStats();
         }
 
+        // สถิติด้านบนไม่ขึ้นกับคำค้นหา จึงคำนวณเฉพาะตอนข้อมูล/สิทธิ์เปลี่ยน ไม่ใช่ทุกครั้งที่พิมพ์
         function updateTopStats() {
             let pending = 0, inProg = 0, reviewing = 0, comp = 0, canc = 0;
             const visibleRequests = getAuthorizedRequests();
 
             visibleRequests.forEach(r => {
-                const s = getStatusBadge(r).status;
+                const s = getReqStatus(r);
                 if (s === 'pending') pending++;
                 if (s === 'in_progress') inProg++;
                 if (s === 'reviewing') reviewing++;
@@ -1353,11 +1677,11 @@
 
                 if (isRoleAdminView) {
                     actionCell = `
-                        <td class="py-5 px-6 text-center whitespace-nowrap space-x-2" onclick="event.stopPropagation()">
-                            <button type="button" onclick="openEditModal('${safeReqId}')" class="inline-flex items-center gap-1.5 bg-[#F59E0B] hover:bg-amber-600 text-slate-950 font-bold px-4 py-1.5 rounded-xl transition text-xs shadow-sm">
+                        <td class="py-5 px-6 text-center whitespace-nowrap space-x-2">
+                            <button type="button" data-action="edit" data-request-id="${safeReqId}" aria-label="แก้ไขรายการ ${escapeHTML(req.work_code || '')}" class="inline-flex items-center gap-1.5 bg-[#F59E0B] hover:bg-amber-600 text-slate-950 font-bold px-4 py-1.5 rounded-xl transition text-xs shadow-sm">
                                 <i class="fa-solid fa-pen-to-square"></i> แก้ไข
                             </button>
-                            <button type="button" onclick="handleDeleteRequest('${safeReqId}')" class="inline-flex items-center gap-1.5 bg-[#FFE2E5] hover:bg-rose-100 text-[#D9214E] font-bold px-4 py-1.5 rounded-xl transition text-xs">
+                            <button type="button" data-action="delete" data-request-id="${safeReqId}" aria-label="ลบรายการ ${escapeHTML(req.work_code || '')}" class="inline-flex items-center gap-1.5 bg-[#FFE2E5] hover:bg-rose-100 text-[#D9214E] font-bold px-4 py-1.5 rounded-xl transition text-xs">
                                 <i class="fa-solid fa-trash"></i> ลบ
                             </button>
                         </td>
@@ -1372,10 +1696,13 @@
                     if (names.length > 0) recipientNamesStr = names.join(', ');
                 }
 
-                const clickHandler = isRoleAdminView ? '' : `onclick="openDetailModal('${safeReqId}')"`;
+                // ใช้ data-attribute + event delegation แทน inline onclick (ป้องกันการแทรกโค้ดผ่านค่า id)
+                const rowAttrs = isRoleAdminView
+                    ? ''
+                    : `data-action="open-detail" data-request-id="${safeReqId}" tabindex="0"`;
 
                 return `
-                    <tr ${clickHandler} class="hover:bg-slate-50/80 transition-colors ${isRoleAdminView ? '' : 'cursor-pointer'}">
+                    <tr ${rowAttrs} class="hover:bg-slate-50/80 transition-colors ${isRoleAdminView ? '' : 'cursor-pointer focus:outline-none focus-visible:bg-slate-50/80'}">
                         <td class="py-4 px-4 sm:px-6 font-bold text-[#C2410C] text-xs sm:text-sm font-sans whitespace-nowrap">
                             ${escapeHTML(req.work_code || '')}
                         </td>
@@ -1415,7 +1742,29 @@
             prevBtn.onclick = () => changePage(-1);
             container.appendChild(prevBtn);
 
-            for (let i = 1; i <= totalPages; i++) {
+            // แสดงหมายเลขหน้าแบบช่วง เมื่อมีหลายหน้า (ไม่เกิน 7 หน้า แสดงครบเหมือนเดิม)
+            const pagesToShow = [];
+            if (totalPages <= 7) {
+                for (let i = 1; i <= totalPages; i++) pagesToShow.push(i);
+            } else {
+                const windowStart = Math.max(2, currentPage - 1);
+                const windowEnd = Math.min(totalPages - 1, currentPage + 1);
+                pagesToShow.push(1);
+                if (windowStart > 2) pagesToShow.push('…');
+                for (let i = windowStart; i <= windowEnd; i++) pagesToShow.push(i);
+                if (windowEnd < totalPages - 1) pagesToShow.push('…');
+                pagesToShow.push(totalPages);
+            }
+
+            for (const i of pagesToShow) {
+                if (i === '…') {
+                    const gap = document.createElement('span');
+                    gap.className = 'w-8 h-8 flex items-center justify-center text-slate-400 text-xs';
+                    gap.textContent = '…';
+                    gap.setAttribute('aria-hidden', 'true');
+                    container.appendChild(gap);
+                    continue;
+                }
                 const numBtn = document.createElement('button');
                 if (i === currentPage) {
                     numBtn.className = 'w-8 h-8 rounded-lg flex items-center justify-center font-bold bg-amber-400 border border-amber-400 text-slate-950 shadow-sm text-xs';
@@ -1424,6 +1773,7 @@
                 }
                 numBtn.textContent = i;
                 numBtn.setAttribute('aria-label', `หน้าที่ ${i}`);
+                if (i === currentPage) numBtn.setAttribute('aria-current', 'page');
                 numBtn.onclick = () => goToPage(i);
                 container.appendChild(numBtn);
             }
@@ -1435,6 +1785,30 @@
             nextBtn.setAttribute('aria-label', 'หน้าถัดไป');
             nextBtn.onclick = () => changePage(1);
             container.appendChild(nextBtn);
+        }
+
+        function handleTableBodyClick(e) {
+            const actionEl = e.target.closest('[data-action]');
+            if (!actionEl || !e.currentTarget.contains(actionEl)) return;
+            const id = actionEl.getAttribute('data-request-id');
+            const action = actionEl.getAttribute('data-action');
+            if (!id) return;
+
+            if (action === 'edit') {
+                if (isAdmin) openEditModal(id);
+            } else if (action === 'delete') {
+                if (isAdmin) handleDeleteRequest(id);
+            } else if (action === 'open-detail') {
+                openDetailModal(id);
+            }
+        }
+
+        function handleTableBodyKeydown(e) {
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            const row = e.target.closest('tr[data-action="open-detail"]');
+            if (!row || row !== e.target) return;
+            e.preventDefault();
+            openDetailModal(row.getAttribute('data-request-id'));
         }
 
         function goToPage(page) {
@@ -1451,30 +1825,30 @@
             if (req.cancelled_at) {
                 return { 
                     status: 'cancelled', 
-                    badgeHtml: '<span role="status" aria-label="สถานะ: ยกเลิกดำเนินการ" title="ยกเลิกดำเนินการ" class="inline-flex items-center gap-1.5 bg-rose-100 border border-rose-200 text-rose-700 text-xs px-2.5 py-1 rounded-xl font-bold"><i class="fa-solid fa-circle-xmark"></i><span class="sr-only">ยกเลิกดำเนินการ</span></span>' 
+                    badgeHtml: '<span title="ยกเลิกดำเนินการ" class="inline-flex items-center gap-1.5 bg-rose-100 border border-rose-200 text-rose-700 text-xs px-2.5 py-1 rounded-xl font-bold"><i class="fa-solid fa-circle-xmark"></i><span class="sr-only">ยกเลิกดำเนินการ</span></span>' 
                 };
             }
             if (req.completed_at) {
                 return { 
                     status: 'completed', 
-                    badgeHtml: '<span role="status" aria-label="สถานะ: เสร็จสิ้นแล้ว" title="เสร็จสิ้นแล้ว" class="inline-flex items-center gap-1.5 bg-emerald-100 border border-emerald-200 text-emerald-700 text-xs px-2.5 py-1 rounded-xl font-bold"><i class="fa-solid fa-circle-check"></i><span class="sr-only">เสร็จสิ้นแล้ว</span></span>' 
+                    badgeHtml: '<span title="เสร็จสิ้นแล้ว" class="inline-flex items-center gap-1.5 bg-emerald-100 border border-emerald-200 text-emerald-700 text-xs px-2.5 py-1 rounded-xl font-bold"><i class="fa-solid fa-circle-check"></i><span class="sr-only">เสร็จสิ้นแล้ว</span></span>' 
                 };
             }
             if (req.reviewing_at) {
                 return { 
                     status: 'reviewing', 
-                    badgeHtml: '<span role="status" aria-label="สถานะ: ส่งตรวจ" title="ส่งตรวจ" class="inline-flex items-center gap-1.5 bg-purple-100 border border-purple-200 text-purple-700 text-xs px-2.5 py-1 rounded-xl font-bold"><i class="fa-solid fa-magnifying-glass font-bold"></i><span class="sr-only">ส่งตรวจ</span></span>' 
+                    badgeHtml: '<span title="ส่งตรวจ" class="inline-flex items-center gap-1.5 bg-purple-100 border border-purple-200 text-purple-700 text-xs px-2.5 py-1 rounded-xl font-bold"><i class="fa-solid fa-magnifying-glass font-bold"></i><span class="sr-only">ส่งตรวจ</span></span>' 
                 };
             }
             if (req.in_progress_at) {
                 return { 
                     status: 'in_progress', 
-                    badgeHtml: '<span role="status" aria-label="สถานะ: กำลังดำเนินการ" title="กำลังดำเนินการ" class="inline-flex items-center gap-1.5 bg-blue-100 border border-blue-200 text-blue-700 text-xs px-2.5 py-1 rounded-xl font-bold"><i class="fa-solid fa-spinner fa-spin"></i><span class="sr-only">กำลังดำเนินการ</span></span>' 
+                    badgeHtml: '<span title="กำลังดำเนินการ" class="inline-flex items-center gap-1.5 bg-blue-100 border border-blue-200 text-blue-700 text-xs px-2.5 py-1 rounded-xl font-bold"><i class="fa-solid fa-spinner fa-spin"></i><span class="sr-only">กำลังดำเนินการ</span></span>' 
                 };
             }
             return { 
                 status: 'pending', 
-                badgeHtml: '<span role="status" aria-label="สถานะ: รอดำเนินการ" title="รอดำเนินการ" class="inline-flex items-center gap-1.5 bg-amber-100 border border-amber-200 text-amber-700 text-xs px-2.5 py-1 rounded-xl font-bold"><i class="fa-solid fa-hourglass-start"></i><span class="sr-only">รอดำเนินการ</span></span>' 
+                badgeHtml: '<span title="รอดำเนินการ" class="inline-flex items-center gap-1.5 bg-amber-100 border border-amber-200 text-amber-700 text-xs px-2.5 py-1 rounded-xl font-bold"><i class="fa-solid fa-hourglass-start"></i><span class="sr-only">รอดำเนินการ</span></span>' 
             };
         }
 
@@ -1525,24 +1899,30 @@
         }
 
         function openAuthModal(mode = 'signin') {
-            lastFocusedElementBeforeModal = document.activeElement;
+            rememberFocusFor('authModal');
             switchAuthMode(mode);
             const modal = document.getElementById('authModal');
             modal.classList.remove('hidden');
-            const firstInput = modal.querySelector('input:not([type="hidden"])');
+            // โฟกัสช่องแรกที่มองเห็นจริง (ช่องชื่อถูกซ่อนในโหมดเข้าสู่ระบบ)
+            const firstInput = Array.from(modal.querySelectorAll('input:not([type="hidden"])'))
+                .find(el => el.offsetParent !== null);
             if (firstInput) firstInput.focus();
         }
 
         function closeAuthModal() {
-            const modal = document.getElementById('authModal');
-            modal.classList.add('hidden');
+            // ปิดหน้าตั้งรหัสผ่านใหม่โดยยังไม่เปลี่ยนรหัส -> ออกจากระบบ session ที่ได้จากลิงก์รีเซ็ต
+            const abandonRecovery = currentAuthMode === 'update_password' && isPasswordRecoveryMode && !recoveryCompleted;
+
+            hideModalAndRestoreFocus('authModal');
             isPasswordRecoveryMode = false;
             document.getElementById('authPassword').value = '';
             document.getElementById('signupConfirmPassword').value = '';
             document.getElementById('newPassword').value = '';
             document.getElementById('confirmPassword').value = '';
-            if (lastFocusedElementBeforeModal && typeof lastFocusedElementBeforeModal.focus === 'function') {
-                lastFocusedElementBeforeModal.focus();
+
+            if (abandonRecovery) {
+                clearAuthHashFromUrl();
+                handleSignOut();
             }
         }
 
@@ -1584,12 +1964,42 @@
             }
         }
 
-        // ตรวจสอบสิทธิ์อีเมลจากทั้งตาราง request_recipients และ profiles (รองรับผู้ดูแลระบบที่ไม่อยู่ใน request_recipients)
+        // ตรวจสอบว่าอีเมลมีสิทธิ์สมัคร/รีเซ็ตรหัสผ่านหรือไม่
+        // 1) ใช้ RPC is_email_registered (SECURITY DEFINER) ซึ่งคืนค่า true/false เท่านั้น ไม่ต้องเปิดให้ anon อ่านคอลัมน์ email
+        // 2) ถ้ายังไม่ได้สร้างฟังก์ชันใน Supabase จะใช้วิธีเดิม (ค้นตาราง) อัตโนมัติ ระบบจึงใช้งานได้ทั้งก่อนและหลังติดตั้ง SQL
+        let emailRpcAvailable = true;
+
         async function isEmailAuthorizedInSystem(emailLower) {
+            if (!isStrictKmitlEmail(emailLower)) return false;
+
+            if (emailRpcAvailable) {
+                try {
+                    const { data, error } = await supabaseClient.rpc('is_email_registered', { p_email: emailLower });
+                    if (!error) return data === true;
+
+                    const notInstalled = error.code === 'PGRST202' || error.code === '42883' ||
+                        /could not find the function|does not exist/i.test(error.message || '');
+                    if (notInstalled) {
+                        emailRpcAvailable = false;
+                    } else {
+                        console.error('is_email_registered RPC error:', error);
+                    }
+                } catch (err) {
+                    console.error('is_email_registered RPC error:', err);
+                }
+            }
+
+            return isEmailAuthorizedLegacy(emailLower);
+        }
+
+        // วิธีเดิม (สำรอง): ค้นจากตาราง request_recipients และ profiles โดย escape อักขระ LIKE
+        async function isEmailAuthorizedLegacy(emailLower) {
+            const pattern = escapeLikePattern(emailLower);
+
             const { data: matchedRecipients, error: recErr } = await supabaseClient
                 .from('request_recipients')
                 .select('id')
-                .ilike('email', emailLower)
+                .ilike('email', pattern)
                 .limit(1);
 
             if (!recErr && matchedRecipients && matchedRecipients.length > 0) {
@@ -1599,7 +2009,7 @@
             const { data: matchedProfiles, error: profErr } = await supabaseClient
                 .from('profiles')
                 .select('id')
-                .ilike('email', emailLower)
+                .ilike('email', pattern)
                 .limit(1);
 
             if (!profErr && matchedProfiles && matchedProfiles.length > 0) {
@@ -1633,6 +2043,12 @@
                     return;
                 }
 
+                // สมัครสมาชิก / ลืมรหัสผ่าน ต้องเป็นรูปแบบอีเมลที่ถูกต้องเท่านั้น (ห้ามอักขระพิเศษ เช่น % *)
+                if ((currentAuthMode === 'signup' || currentAuthMode === 'reset') && !isStrictKmitlEmail(email)) {
+                    showGlobalAlert('ข้อผิดพลาด', 'รูปแบบอีเมลสถาบันไม่ถูกต้อง', 'error');
+                    return;
+                }
+
                 if (currentAuthMode === 'signup') {
                     const fullName = normalizeWhitespace(document.getElementById('authFullName').value);
                     const confirmPassword = document.getElementById('signupConfirmPassword').value;
@@ -1652,8 +2068,8 @@
                         return;
                     }
 
-                    if (password.length < 6) {
-                        showGlobalAlert('ข้อผิดพลาด', 'รหัสผ่านต้องมีความยาวอย่างน้อย 6 ตัวอักษร', 'error');
+                    if (password.length < MIN_NEW_PASSWORD_LENGTH) {
+                        showGlobalAlert('ข้อผิดพลาด', `รหัสผ่านต้องมีความยาวอย่างน้อย ${MIN_NEW_PASSWORD_LENGTH} ตัวอักษร`, 'error');
                         return;
                     }
 
@@ -1678,28 +2094,25 @@
                     
                     if (error) throw error;
 
-                    if (data.user) {
-                        const { error: profileError } = await supabaseClient.from('profiles').upsert({
-                            id: data.user.id,
-                            email: email,
-                            full_name: fullName,
-                            role: 'user'
-                        });
-
-                        if (profileError) {
-                            throw new Error('ไม่สามารถบันทึกข้อมูลโปรไฟล์ได้: ' + profileError.message);
-                        }
+                    // Supabase จะคืน user ที่ไม่มี identities เมื่ออีเมลนี้เคยสมัครไว้แล้ว
+                    if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+                        showGlobalAlert('อีเมลนี้สมัครสมาชิกแล้ว', 'กรุณาเข้าสู่ระบบ หรือใช้เมนู "ลืมรหัสผ่าน" หากจำรหัสผ่านไม่ได้', 'error');
+                        switchAuthMode('signin');
+                        return;
                     }
 
                     if (data.session) {
-                        currentUser = data.session.user;
-                        lastAuthUserId = data.session.user.id;
-                        isAdmin = await checkUserIsAdmin(currentUser);
-                        updateUserUI(true);
+                        // มี session แล้ว -> บันทึกโปรไฟล์ได้ทันที (ไม่เขียนทับโปรไฟล์ที่มีอยู่)
+                        const profileError = await ensureUserProfile(data.session.user, fullName);
+                        if (profileError) {
+                            throw new Error('ไม่สามารถบันทึกข้อมูลโปรไฟล์ได้: ' + profileError.message);
+                        }
+
                         closeAuthModal();
-                        await fetchRequests();
+                        await applyAuthUser(data.session.user);
                         showGlobalAlert('สำเร็จ', 'สมัครสมาชิกเรียบร้อยแล้ว ท่านสามารถเข้าสู่ระบบได้ทันที', 'success');
                     } else {
+                        // ต้องยืนยันอีเมลก่อน: ยังไม่มีสิทธิ์เขียน profiles -> ระบบจะสร้างโปรไฟล์ให้เมื่อเข้าสู่ระบบครั้งแรก
                         showGlobalAlert('สำเร็จ', 'สมัครสมาชิกเรียบร้อยแล้ว กรุณาตรวจสอบอีเมลสถาบันของท่านเพื่อยืนยันตัวตนก่อนเข้าสู่ระบบ', 'success');
                         switchAuthMode('signin');
                     }
@@ -1718,13 +2131,9 @@
                         throw error;
                     }
 
-                    currentUser = data.user;
-                    lastAuthUserId = data.user.id;
-                    isAdmin = await checkUserIsAdmin(currentUser);
-                    
-                    updateUserUI(true);
                     closeAuthModal();
-                    await fetchRequests();
+                    // ตรวจสิทธิ์ + โหลดข้อมูลครั้งเดียว (onAuthStateChange จะไม่โหลดซ้ำ)
+                    await applyAuthUser(data.user);
                     showGlobalAlert('สำเร็จ', 'เข้าสู่ระบบเรียบร้อยแล้ว', 'success');
 
                 } else if (currentAuthMode === 'reset') {
@@ -1752,8 +2161,8 @@
                         return;
                     }
 
-                    if (newPwd.length < 6) {
-                        showGlobalAlert('ข้อผิดพลาด', 'รหัสผ่านใหม่ต้องมีความยาวอย่างน้อย 6 ตัวอักษร', 'error');
+                    if (newPwd.length < MIN_NEW_PASSWORD_LENGTH) {
+                        showGlobalAlert('ข้อผิดพลาด', `รหัสผ่านใหม่ต้องมีความยาวอย่างน้อย ${MIN_NEW_PASSWORD_LENGTH} ตัวอักษร`, 'error');
                         return;
                     }
 
@@ -1762,14 +2171,9 @@
                         return;
                     }
 
-                    const authorized = await isEmailAuthorizedInSystem(email);
-                    if (!authorized) {
-                        showGlobalAlert('ข้อผิดพลาด', 'อีเมลนี้ไม่ตรงกับข้อมูลในระบบฐานข้อมูลผู้ขอรับบริการหรือผู้ดูแลระบบ', 'error');
-                        return;
-                    }
-
+                    // ตรวจกับ session ของลิงก์รีเซ็ตโดยตรง (ไม่ต้องค้นฐานข้อมูลซ้ำ)
                     const { data: { user: recoveryUser } } = await supabaseClient.auth.getUser();
-                    if (!recoveryUser || recoveryUser.email.trim().toLowerCase() !== email) {
+                    if (!recoveryUser || !recoveryUser.email || recoveryUser.email.trim().toLowerCase() !== email) {
                         showGlobalAlert('ข้อผิดพลาด', 'อีเมลที่ระบุไม่ตรงกับอีเมลที่ได้รับการยืนยันรีเซ็ตรหัสผ่าน', 'error');
                         return;
                     }
@@ -1777,8 +2181,11 @@
                     const { error } = await supabaseClient.auth.updateUser({ password: newPwd });
                     if (error) throw error;
 
+                    recoveryCompleted = true;
                     closeAuthModal();
-                    window.history.replaceState(null, null, window.location.pathname);
+                    clearAuthHashFromUrl();
+                    await applyAuthUser(recoveryUser);
+                    updateUserUI(true);
                     showGlobalAlert('สำเร็จ', 'เปลี่ยนรหัสผ่านเรียบร้อยแล้ว เข้าสู่ระบบสมบูรณ์', 'success');
                 }
             } catch (err) {
@@ -1792,13 +2199,16 @@
         }
 
         async function handleSignOut() {
-            await supabaseClient.auth.signOut();
-            currentUser = null;
-            lastAuthUserId = null;
-            isAdmin = false;
-            allRequests = [];
-            updateUserUI(true);
-            await fetchRequests();
+            try {
+                const { error } = await supabaseClient.auth.signOut();
+                if (error) throw error;
+            } catch (err) {
+                console.error('Sign out error:', err);
+                // ล้าง session ในเครื่องเสมอ แม้เครือข่ายมีปัญหา
+                try { await supabaseClient.auth.signOut({ scope: 'local' }); } catch (_) {}
+            }
+            // ล้างข้อมูลสิทธิ์ + โหลดมุมมองบุคคลทั่วไปครั้งเดียว
+            await applyAuthUser(null);
         }
 
         // เปิดหน้ารายละเอียดคำขอ และดึงลิงก์ Drive / YouTube เฉพาะเมื่อผู้ใช้งานมีสิทธิ์เข้าถึง
@@ -1806,7 +2216,8 @@
             const req = allRequests.find(r => String(r.id) === String(id));
             if (!req) return;
 
-            lastFocusedElementBeforeModal = document.activeElement;
+            rememberFocusFor('detailModal');
+            const loadSeq = ++detailLoadSeq; // กันผลลัพธ์ของรายการก่อนหน้ามาเขียนทับ เมื่อเปิดหลายรายการติดกัน
 
             document.getElementById('modalWorkCode').textContent = req.work_code || '';
             document.getElementById('modalServiceType').textContent = req.service_type || 'สื่อดิจิตอล';
@@ -1834,6 +2245,8 @@
             const ytContainer = document.getElementById('modalYoutubeLinks');
 
             document.getElementById('detailModal').classList.remove('hidden');
+            const closeBtn = document.querySelector('#detailModal button[aria-label="ปิดหน้าต่าง"]');
+            if (closeBtn) closeBtn.focus();
 
             if (canAccessFiles) {
                 filesSec.classList.remove('hidden');
@@ -1852,6 +2265,7 @@
                             .eq('request_id', req.id)
                     ]);
 
+                    if (loadSeq !== detailLoadSeq) return;
                     if (driveRes.error) throw driveRes.error;
                     if (ytRes.error) throw ytRes.error;
 
@@ -1888,8 +2302,9 @@
                         ytContainer.innerHTML = '';
                     }
                 } catch (err) {
+                    if (loadSeq !== detailLoadSeq) return;
                     console.error('Error fetching authorized links:', err);
-                    driveContainer.innerHTML = `<p class="text-xs text-rose-500">ไม่สามารถโหลดลิงก์ไฟล์งานได้: ${escapeHTML(err.message)}</p>`;
+                    driveContainer.innerHTML = `<p class="text-xs text-rose-500">ไม่สามารถโหลดลิงก์ไฟล์งานได้${isAdmin ? ': ' + escapeHTML(err.message) : ''}</p>`;
                     ytContainer.innerHTML = '';
                 }
             } else {
@@ -1900,16 +2315,16 @@
         }
 
         function closeDetailModal() {
-            document.getElementById('detailModal').classList.add('hidden');
+            detailLoadSeq++; // ยกเลิกผลลัพธ์ที่ยังโหลดค้าง
+            hideModalAndRestoreFocus('detailModal');
             document.getElementById('modalDriveLinks').innerHTML = '';
             document.getElementById('modalYoutubeLinks').innerHTML = '';
-            if (lastFocusedElementBeforeModal && typeof lastFocusedElementBeforeModal.focus === 'function') {
-                lastFocusedElementBeforeModal.focus();
-            }
         }
 
         function openCreateModal() {
-            lastFocusedElementBeforeModal = document.activeElement;
+            if (!isAdmin) return;
+            rememberFocusFor('adminModal');
+            editLoadSeq++;
             const form = document.getElementById('adminForm');
             form.reset();
             document.getElementById('formRequestId').value = '';
@@ -1934,13 +2349,16 @@
 
             addRecipientRow();
             document.getElementById('adminModal').classList.remove('hidden');
+            document.getElementById('formWorkCode').focus();
         }
 
         async function openEditModal(id) {
+            if (!isAdmin) return;
             const req = allRequests.find(r => String(r.id) === String(id));
             if (!req) return;
 
-            lastFocusedElementBeforeModal = document.activeElement;
+            rememberFocusFor('adminModal');
+            const loadSeq = ++editLoadSeq;
 
             const form = document.getElementById('adminForm');
             document.getElementById('formRequestId').value = req.id;
@@ -2005,6 +2423,7 @@
                         .eq('request_id', req.id)
                 ]);
 
+                if (loadSeq !== editLoadSeq) return;
                 if (driveRes.error) throw driveRes.error;
                 if (ytRes.error) throw ytRes.error;
 
@@ -2014,6 +2433,7 @@
                 ytContainer.innerHTML = '';
                 (ytRes.data || []).forEach(y => addYoutubeRow(y.youtube_url || ''));
             } catch (err) {
+                if (loadSeq !== editLoadSeq) return;
                 console.error('Error loading links for edit:', err);
                 driveContainer.innerHTML = '';
                 ytContainer.innerHTML = '';
@@ -2022,24 +2442,22 @@
         }
 
         function closeAdminModal() {
-            document.getElementById('adminModal').classList.add('hidden');
+            editLoadSeq++; // ยกเลิกการโหลดลิงก์ที่ค้างอยู่
+            hideModalAndRestoreFocus('adminModal');
             // ล้างข้อมูลอีเมล @kmitl.ac.th ออกจาก DOM ทันทีเมื่อปิดหน้าต่าง
             document.getElementById('recipientsList').innerHTML = '';
             document.getElementById('driveLinksList').innerHTML = '';
             document.getElementById('youtubeLinksList').innerHTML = '';
             document.getElementById('adminForm').reset();
-            if (lastFocusedElementBeforeModal && typeof lastFocusedElementBeforeModal.focus === 'function') {
-                lastFocusedElementBeforeModal.focus();
-            }
         }
 
         function addRecipientRow(name = '', email = '') {
             const div = document.createElement('div');
             div.className = 'flex gap-2 items-center';
             div.innerHTML = `
-                <input type="text" placeholder="ชื่อ-นามสกุล" value="${escapeHTML(name)}" class="rec-name w-1/2 px-3 py-1.5 border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-slate-400">
-                <input type="email" placeholder="user@kmitl.ac.th" value="${escapeHTML(email)}" class="rec-email w-1/2 px-3 py-1.5 border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-slate-400">
-                <button type="button" onclick="this.parentElement.remove()" aria-label="ลบผู้รับบริการ" class="text-rose-500 hover:text-rose-700 text-xs px-1"><i class="fa-solid fa-trash"></i></button>
+                <input type="text" placeholder="ชื่อ-นามสกุล" aria-label="ชื่อ-นามสกุลผู้รับบริการ" value="${escapeHTML(name)}" class="rec-name w-1/2 px-3 py-1.5 border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-slate-400">
+                <input type="email" placeholder="user@kmitl.ac.th" aria-label="อีเมลผู้รับบริการ" autocomplete="off" value="${escapeHTML(email)}" class="rec-email w-1/2 px-3 py-1.5 border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-slate-400">
+                <button type="button" data-click="removeParentRow" aria-label="ลบผู้รับบริการ" class="text-rose-500 hover:text-rose-700 text-xs px-1"><i class="fa-solid fa-trash"></i></button>
             `;
             document.getElementById('recipientsList').appendChild(div);
         }
@@ -2048,8 +2466,8 @@
             const div = document.createElement('div');
             div.className = 'flex gap-2 items-center';
             div.innerHTML = `
-                <input type="url" placeholder="https://drive.google.com/..." value="${escapeHTML(url)}" class="drive-url w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-slate-400">
-                <button type="button" onclick="this.parentElement.remove()" aria-label="ลบลิงก์ Google Drive" class="text-rose-500 hover:text-rose-700 text-xs px-1"><i class="fa-solid fa-trash"></i></button>
+                <input type="url" placeholder="https://drive.google.com/..." aria-label="ลิงก์ Google Drive" value="${escapeHTML(url)}" class="drive-url w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-slate-400">
+                <button type="button" data-click="removeParentRow" aria-label="ลบลิงก์ Google Drive" class="text-rose-500 hover:text-rose-700 text-xs px-1"><i class="fa-solid fa-trash"></i></button>
             `;
             document.getElementById('driveLinksList').appendChild(div);
         }
@@ -2058,13 +2476,14 @@
             const div = document.createElement('div');
             div.className = 'flex gap-2 items-center';
             div.innerHTML = `
-                <input type="url" placeholder="https://youtube.com/..." value="${escapeHTML(url)}" class="yt-url w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-slate-400">
-                <button type="button" onclick="this.parentElement.remove()" aria-label="ลบลิงก์ YouTube" class="text-rose-500 hover:text-rose-700 text-xs px-1"><i class="fa-solid fa-trash"></i></button>
+                <input type="url" placeholder="https://youtube.com/..." aria-label="ลิงก์ YouTube" value="${escapeHTML(url)}" class="yt-url w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-slate-400">
+                <button type="button" data-click="removeParentRow" aria-label="ลบลิงก์ YouTube" class="text-rose-500 hover:text-rose-700 text-xs px-1"><i class="fa-solid fa-trash"></i></button>
             `;
             document.getElementById('youtubeLinksList').appendChild(div);
         }
 
         async function handleDeleteRequest(id) {
+            if (!isAdmin) return;
             const confirmed = await openConfirmDialog('คุณต้องการลบรายการคำขอนี้ใช่หรือไม่? การลบจะไม่สามารถกู้คืนได้');
             if (!confirmed) return;
 
@@ -2103,6 +2522,7 @@
 
         async function handleAdminSave(e) {
             e.preventDefault();
+            if (!isAdmin) return;
             const form = document.getElementById('adminForm');
             const saveBtn = document.getElementById('adminSaveBtn');
             const originalSaveText = saveBtn ? saveBtn.innerHTML : 'บันทึกข้อมูล';
@@ -2155,16 +2575,29 @@
                 // ตรวจสอบความถูกต้องของรายการผู้รับบริการและลิงก์ก่อนเริ่มบันทึก
                 const recRows = document.querySelectorAll('#recipientsList > div');
                 const recInserts = [];
+                const seenRecipientEmails = new Set();
                 for (const row of recRows) {
                     const name = normalizeWhitespace(row.querySelector('.rec-name').value);
                     const email = row.querySelector('.rec-email').value.trim().toLowerCase();
-                    if (email) {
-                        if (!email.endsWith('@kmitl.ac.th')) {
-                            showGlobalAlert('อีเมลไม่ถูกต้อง', 'อีเมลผู้รับบริการต้องลงท้ายด้วย @kmitl.ac.th เท่านั้น', 'error');
+
+                    // มีชื่อแต่ไม่มีอีเมล -> แจ้งเตือน (เดิมข้อมูลจะหายไปเงียบ ๆ)
+                    if (!email) {
+                        if (name) {
+                            showGlobalAlert('ข้อมูลไม่ครบถ้วน', `กรุณากรอกอีเมลของผู้รับบริการ "${name}" หรือลบแถวนี้ออก`, 'error');
                             return;
                         }
-                        recInserts.push({ full_name: name, email });
+                        continue;
                     }
+
+                    if (!/^[^\s@]+@kmitl\.ac\.th$/.test(email)) {
+                        showGlobalAlert('อีเมลไม่ถูกต้อง', 'อีเมลผู้รับบริการต้องลงท้ายด้วย @kmitl.ac.th เท่านั้น', 'error');
+                        return;
+                    }
+
+                    // ตัดอีเมลที่ซ้ำกันออก (เก็บแถวแรก)
+                    if (seenRecipientEmails.has(email)) continue;
+                    seenRecipientEmails.add(email);
+                    recInserts.push({ full_name: name, email });
                 }
 
                 const driveRows = document.querySelectorAll('#driveLinksList > div');
@@ -2195,6 +2628,7 @@
 
                 // ค้นหาหรือสร้างหน่วยงานใหม่ (ถ้าสร้างไม่สำเร็จให้แจ้งและหยุดทันที ไม่บันทึก department_id เป็น null)
                 let resolvedDeptId = null;
+                let createdNewDept = false;
                 const matchedLocalDept = departments.find(
                     d => normalizeWhitespace(d.department_name).toLowerCase() === deptInputName.toLowerCase()
                 );
@@ -2225,6 +2659,7 @@
                             throw new Error('ไม่สามารถสร้างหน่วยงานใหม่ได้: ' + (deptCreateErr?.message || 'ไม่พบรหัสหน่วยงาน'));
                         }
                         resolvedDeptId = newDept.id;
+                        createdNewDept = true;
                     }
                 }
 
@@ -2330,7 +2765,11 @@
                 }
 
                 closeAdminModal();
-                await Promise.all([fetchDepartments(), fetchRequests()]);
+                // โหลดรายชื่อหน่วยงานใหม่เฉพาะเมื่อมีการสร้างหน่วยงานใหม่เท่านั้น
+                await Promise.all([
+                    createdNewDept ? fetchDepartments() : Promise.resolve(),
+                    fetchRequests()
+                ]);
                 showGlobalAlert('สำเร็จ', 'บันทึกข้อมูลเรียบร้อยแล้ว', 'success');
             } catch (err) {
                 console.error('Admin save error:', err);
@@ -2368,22 +2807,10 @@
             const yearSelect = document.getElementById('chartYearFilter');
             const popupYearSelect = document.getElementById('popupYearFilter');
             if (!yearSelect) return;
-            const years = new Set();
 
-            getAuthorizedRequests().forEach(req => {
-                if (req.created_at) {
-                    const y = new Date(req.created_at).getFullYear();
-                    if (!isNaN(y)) years.add(y);
-                }
-            });
-
-            const sortedYears = Array.from(years).sort((a, b) => b - a);
-            const yearOptions = ['<option value="">📅 เลือกปี</option>']
-                .concat(sortedYears.map(y => `<option value="${escapeHTML(y)}">${escapeHTML(y + 543)}</option>`))
-                .join('');
-
-            yearSelect.innerHTML = yearOptions;
-            if (popupYearSelect) popupYearSelect.innerHTML = yearOptions;
+            const { values, html } = buildYearOptionsHtml(getAuthorizedRequests());
+            setSelectOptionsKeepingValue(yearSelect, html, values);
+            setSelectOptionsKeepingValue(popupYearSelect, html, values);
         }
 
         function populateChartDeptFilter() {
@@ -2394,9 +2821,10 @@
             const deptOptions = ['<option value="">🏢 เลือกหน่วยงาน</option>']
                 .concat(departments.map(d => `<option value="${escapeHTML(d.id)}">${escapeHTML(d.department_name)}</option>`))
                 .join('');
+            const deptValues = departments.map(d => String(d.id));
 
-            deptSelect.innerHTML = deptOptions;
-            if (popupDeptSelect) popupDeptSelect.innerHTML = deptOptions;
+            setSelectOptionsKeepingValue(deptSelect, deptOptions, deptValues);
+            setSelectOptionsKeepingValue(popupDeptSelect, deptOptions, deptValues);
         }
 
         function resetChartFilters() {
@@ -2446,15 +2874,15 @@
             const deptStats = {};
 
             requestsList.forEach(r => {
-                const s = getStatusBadge(r).status;
+                const s = getReqStatus(r);
                 if (s === 'pending') pending++;
                 if (s === 'in_progress') inProg++;
                 if (s === 'reviewing') reviewing++;
                 if (s === 'completed') comp++;
                 if (s === 'cancelled') canc++;
 
-                if (r.created_at) {
-                    const m = new Date(r.created_at).getMonth();
+                {
+                    const m = getReqMonth(r);
                     if (m >= 0 && m < 12) {
                         monthCounts[m]++;
                         const st = r.service_type || 'สื่อดิจิตอล';
@@ -2648,7 +3076,7 @@
         }
 
         function openChartModal(type) {
-            lastFocusedElementBeforeModal = document.activeElement;
+            rememberFocusFor('chartModal');
             currentModalChartType = type;
             const modal = document.getElementById('chartModal');
             const modalTitle = document.getElementById('chartModalTitle');
@@ -2673,13 +3101,10 @@
         }
 
         function closeChartModal() {
-            document.getElementById('chartModal').classList.add('hidden');
+            hideModalAndRestoreFocus('chartModal');
             if (modalChartInstance) {
                 modalChartInstance.destroy();
                 modalChartInstance = null;
-            }
-            if (lastFocusedElementBeforeModal && typeof lastFocusedElementBeforeModal.focus === 'function') {
-                lastFocusedElementBeforeModal.focus();
             }
         }
 
@@ -2689,18 +3114,21 @@
             const selectedService = document.getElementById('popupServiceFilter').value;
             const selectedYear = document.getElementById('popupYearFilter').value;
             const selectedDept = document.getElementById('popupDeptFilter').value;
+            // ใช้ตัวกรองสถานะจากหน้า Dashboard ด้วย เพื่อให้กราฟขยายตรงกับกราฟที่ผู้ใช้กดเปิด
+            const selectedStatus = document.getElementById('chartStatusFilter')?.value || '';
 
             const filteredData = getAuthorizedRequests().filter(r => {
                 let matchService = true;
                 if (selectedService) matchService = (r.service_type || 'สื่อดิจิตอล') === selectedService;
 
-                let matchYear = true;
-                if (selectedYear && r.created_at) matchYear = new Date(r.created_at).getFullYear().toString() === selectedYear;
+                const matchYear = !selectedYear || getReqYear(r) === selectedYear;
 
                 let matchDept = true;
                 if (selectedDept) matchDept = String(r.department_id) === String(selectedDept);
 
-                return matchService && matchYear && matchDept;
+                const matchStatus = !selectedStatus || getReqStatus(r) === selectedStatus;
+
+                return matchService && matchYear && matchDept && matchStatus;
             });
 
             if (modalChartInstance) {
@@ -2753,6 +3181,10 @@
         }
 
         function updateDashboardStats() {
+            // ไม่ต้องคำนวณกราฟขณะหน้า Dashboard ถูกซ่อน (showSection('dashboard') จะเรียกฟังก์ชันนี้เองเมื่อเปิด)
+            const dashboardSection = document.getElementById('sectionDashboard');
+            if (dashboardSection && dashboardSection.classList.contains('hidden')) return;
+
             const selectedService = document.getElementById('chartServiceFilter')?.value || '';
             const selectedYear = document.getElementById('chartYearFilter')?.value || '';
             const selectedDept = document.getElementById('chartDeptFilter')?.value || '';
@@ -2764,20 +3196,14 @@
                     matchService = (r.service_type || 'สื่อดิจิตอล') === selectedService;
                 }
 
-                let matchYear = true;
-                if (selectedYear && r.created_at) {
-                    matchYear = new Date(r.created_at).getFullYear().toString() === selectedYear;
-                }
+                const matchYear = !selectedYear || getReqYear(r) === selectedYear;
 
                 let matchDept = true;
                 if (selectedDept) {
                     matchDept = String(r.department_id) === String(selectedDept);
                 }
 
-                let matchStatus = true;
-                if (selectedStatus) {
-                    matchStatus = getStatusBadge(r).status === selectedStatus;
-                }
+                const matchStatus = !selectedStatus || getReqStatus(r) === selectedStatus;
 
                 return matchService && matchYear && matchDept && matchStatus;
             });
@@ -2790,7 +3216,12 @@
             applyChartConfig(radarCapInstance, computeChartConfig('radar', requestsToProcess));
         }
 
+        // คำนวณกราฟใหม่เฉพาะเมื่อข้ามเส้นขนาดจอ 1024px (ซึ่งมีผลต่อการแสดง label) ไม่ใช่ทุกครั้งที่ย่อ/ขยายหน้าต่าง
+        let lastIsSmallScreen = window.innerWidth < 1024;
         const debouncedResizeHandler = debounce(() => {
+            const nowSmall = window.innerWidth < 1024;
+            if (nowSmall === lastIsSmallScreen) return;
+            lastIsSmallScreen = nowSmall;
             updateDashboardStats();
             if (modalChartInstance) {
                 renderModalChartData();
